@@ -33,7 +33,7 @@ test('guaranteed roll uses its own animation and still advances the shared RNG',
     assert.equal(await result, true);
 });
 
-test('match selection timer auto picks after 20 seconds and stops after a manual pick', () => {
+test('initial selection auto picks after 30 seconds and stops after a manual pick', () => {
     const game = read('game.html');
     const code = game.slice(game.indexOf('let initialChoiceTimer = null;'), game.indexOf('let isShowingOpponent = false;'));
     let now = 0, next = 0;
@@ -49,14 +49,14 @@ test('match selection timer auto picks after 20 seconds and stops after a manual
     vm.runInContext(code + '\nglobalThis.timer = { startChoiceTimer, stopChoiceTimer };', context);
     let picks = 0;
     context.timer.startChoiceTimer('initial', () => picks++);
-    assert.match(clocks.initialChoiceClock.textContent, /20 秒/);
-    now = 20000;
+    assert.match(clocks.initialChoiceClock.textContent, /30 秒/);
+    now = 30000;
     for (const tick of [...intervals.values()]) tick();
     assert.equal(picks, 1);
     assert.equal(clocks.initialChoiceClock.hidden, true);
     context.timer.startChoiceTimer('replacement', () => picks++);
     context.timer.stopChoiceTimer('replacement');
-    now = 40000;
+    now = 50000;
     for (const tick of [...intervals.values()]) tick();
     assert.equal(picks, 1);
 });

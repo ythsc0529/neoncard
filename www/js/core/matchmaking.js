@@ -142,6 +142,7 @@ const MatchmakingManager = (() => {
     // Commit helpers
     // ─────────────────────────────────────────────────────────────────
     function _commitBotMatch(botName, gameMode, myName) {
+        localStorage.removeItem('friendRoom');
         localStorage.setItem('gameMode', 'pve');
         localStorage.setItem('gameType', 'pve');
         localStorage.setItem('pveDifficulty', 'hell');
@@ -163,6 +164,7 @@ const MatchmakingManager = (() => {
     }
 
     function _commit(role, roomCode, opponentName, myName, gameMode) {
+        localStorage.removeItem('friendRoom');
         localStorage.removeItem('isBotRankedMatch');
         localStorage.removeItem('botMatchName');
         localStorage.setItem('gameMode', 'online');

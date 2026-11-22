@@ -127,7 +127,7 @@ h1, h2, .page-title, .page-heading, .manga-title {
 .ink-section-label { display: flex; justify-content: space-between; align-items: baseline; margin: 32px 0 16px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
 .ink-section-label h2 { font-size: 18px; letter-spacing: 0; }
 .ink-section-label span { font-size: 10px; letter-spacing: .16em; font-weight: 700; }
-.ink-play-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.ink-play-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .ink-nav-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 24px; border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); background: var(--surface); color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; transition: transform .16s,box-shadow .16s; }
 .ink-nav-card:hover { transform: translate(-2px,-3px); box-shadow: 6px 7px 0 var(--ink); }
 .ink-nav-card small { font-size: 10px; letter-spacing: .16em; margin-bottom: 16px; font-weight: 900; }
@@ -137,6 +137,7 @@ h1, h2, .page-title, .page-heading, .manga-title {
 .ink-nav-card.rank { background: #c8d7ee; }
 .ink-nav-card.story { background: #e3d9ec; }
 .ink-nav-card.arcade { background: #eddfbd; }
+.ink-nav-card.friend { background: #d0e9db; }
 .ink-progress-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
 .ink-progress-grid .ink-nav-card { padding: 20px 24px; }
 .ink-progress-grid .ink-nav-card strong { font-size: 19px; }

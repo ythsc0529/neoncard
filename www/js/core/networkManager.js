@@ -82,6 +82,7 @@ class NetworkManager {
         // Publish peerId to RTDB so joiner can discover it
         const rtdb = window.AuthManager ? AuthManager.getRtdb() : null;
         const roomRef = rtdb ? rtdb.ref(`rooms/${this.roomId}`) : null;
+        this.roomRef = roomRef;
 
         return new Promise((resolve, reject) => {
             try {
@@ -254,8 +255,14 @@ class NetworkManager {
     }
 
     sendAction(action) {
-        if (!this.connected || !this.conn) return;
-        this.conn.send({ type: 'action', action: action });
+        if (!this.connected || !this.conn?.open) return false;
+        try {
+            this.conn.send({ type: 'action', action: action });
+            return true;
+        } catch (error) {
+            console.error('Failed to send battle action:', error);
+            return false;
+        }
     }
 
     sendSurrender() {
@@ -273,7 +280,14 @@ class NetworkManager {
         this.conn.send({ type: 'emoji', emojiId: emojiId });
     }
 
+    reopenRoom() {
+        if (this.isHost && this.peer?.id && this.roomRef) {
+            this.roomRef.set({ peerId: this.peer.id, ts: Date.now() }).catch(() => {});
+        }
+    }
+
     disconnect() {
+        if (this.isHost && this.roomRef) this.roomRef.remove().catch(() => {});
         if (this.conn) {
             this.conn.close();
         }

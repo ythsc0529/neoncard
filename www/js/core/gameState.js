@@ -116,7 +116,7 @@ const GameState = {
     getCardCount() {
         if (this.mode === 'tutorial') return 3;
         if (this.mode === 'online') {
-            return this.onlineSubMode === 'quick' ? 3 : 7;
+            return this.onlineSubMode === 'quick' ? 3 : this.onlineSubMode === 'frenzy' ? 12 : this.onlineSubMode === 'super_draft' ? 8 : 7;
         }
         return this.mode === 'quick' ? 3 : 7;
     },
@@ -341,7 +341,7 @@ const GameState = {
             if (typeof stopTurnTimer === 'function') stopTurnTimer();
 
             // --- Title Check: Absolute Dictator ---
-            if (this.winner === 1 || this.winner === 2) {
+            if ((this.winner === 1 || this.winner === 2) && !window.replayingRemoteBattleAction) {
                 const winnerKey = `player${this.winner}`;
                 const cardCount = this.getCardCount();
                 
@@ -568,7 +568,7 @@ const GameState = {
                 if (typeof window.updateUI === 'function') window.updateUI();
                 if (typeof window.updateBattleLog === 'function') window.updateBattleLog();
                 if (this.checkWin()) {
-                    if (window.Animations && window.Animations.victory) {
+                    if (this.mode !== 'online' && window.Animations && window.Animations.victory) {
                         await window.Animations.victory(this.winner === 1 ? '玩家1' : '玩家2');
                     }
                     return;
@@ -580,7 +580,8 @@ const GameState = {
                             await window.promptReplacement(playerKey);
                         } else {
                             if (window.showRemoteWaitingOverlay) window.showRemoteWaitingOverlay();
-                            await new Promise(r => { window.resolveRemoteReplacement = r; });
+                            if (window.waitForRemoteReplacement) await window.waitForRemoteReplacement(playerKey);
+                            else await new Promise(r => { window.resolveRemoteReplacement = r; });
                             const overlay = document.getElementById('networkWaitingOverlay');
                             if (overlay) { overlay.classList.remove('active'); overlay.classList.add('hidden'); }
                         }

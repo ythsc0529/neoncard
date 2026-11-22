@@ -15,7 +15,7 @@
     
     <script>
         // ── 版本號：必須是此檔案最先執行的 script ──
-        window.APP_VERSION = "2.8.8";
+        window.APP_VERSION = "2.8.9";
 
         // ── Service Worker 更新管理 ──
         if ('serviceWorker' in navigator) {
@@ -1599,6 +1599,7 @@
             <button class="ink-nav-card rank" id="tournamentBtn" onclick="showTournamentMenu()"><small>RANKED / 競技</small><strong>競技大廳</strong><p>排位衝分・一般匹配</p><span class="ink-arrow">↗</span></button>
             <a class="ink-nav-card story" href="story_menu.html"><small>STORY / 劇情</small><strong>踏入編年史</strong><p>主傳與外傳，展開新的故事</p><span class="ink-arrow">↗</span></a>
             <button class="ink-nav-card arcade" onclick="showEntertainmentMenu()"><small>ARCADE / 娛樂</small><strong>來點不一樣的</strong><p>神話亂鬥・全明星對決</p><span class="ink-arrow">↗</span></button>
+            <button class="ink-nav-card friend" onclick="openFriendBattleMenu()"><small>FRIENDS / 好友</small><strong>好友對戰</strong><p>建立房間・邀請好友・自訂規則</p><span class="ink-arrow">↗</span></button>
         </div>
         <div class="ink-section-label"><h2>成長與收藏</h2><span>02 / COLLECTION</span></div>
         <div class="ink-progress-grid">
@@ -1635,29 +1636,7 @@
             <div class="modal-buttons" id="mainModeContainer">
                 <button class="btn btn-primary" onclick="showSubMenu('pve')">🤖 單人模式 (對戰電腦)</button>
                 <button class="btn btn-purple" onclick="showSubMenu('pvp')">👥 雙人對戰 (同屏本地)</button>
-                <button class="btn btn-gold" onclick="showSubMenu('onlineMode')">🌐 多人連線 (P2P Online)</button>
                 <button class="btn" onclick="closeModeModal()" style="margin-top:14px;">返回主畫面</button>
-            </div>
-
-            <!-- Online Mode Selection -->
-            <div class="modal-buttons hidden" id="onlineModeContainer">
-                <button class="btn" onclick="selectOnlineSubMode('quick')">⚡ 快速模式 (3張牌)</button>
-                <button class="btn btn-purple" onclick="selectOnlineSubMode('classic')">⚔️ 經典模式 (7張牌)</button>
-                <button class="btn" onclick="showSubMenu('main')" style="margin-top:14px;">返回</button>
-            </div>
-
-            <!-- Online Host / Join -->
-            <div class="modal-buttons hidden" id="onlineTypeContainer">
-                <button class="btn btn-gold" onclick="startOnlineGame('host')">
-                    🏠 建立房間
-                    <div style="font-size:0.75rem;font-weight:600;opacity:0.8;margin-top:2px;">生成房號，邀請對手加入</div>
-                </button>
-                <div style="margin:4px 0;color:#666666;font-size:0.85rem;font-weight:900;text-align:center;">─── 或 ───</div>
-                <button class="btn btn-cyan" onclick="startOnlineGame('join')">
-                    🚪 加入房間
-                    <div style="font-size:0.75rem;font-weight:600;opacity:0.8;margin-top:2px;">輸入對手的 4 碼房號</div>
-                </button>
-                <button class="btn" onclick="showSubMenu('onlineMode')" style="margin-top:14px;">返回</button>
             </div>
 
             <!-- PvE Rules -->
@@ -1680,6 +1659,18 @@
                 <button class="btn" onclick="startGame('quick','pvp')">⚡ 快速模式 (3張牌)</button>
                 <button class="btn btn-purple" onclick="startGame('classic','pvp')">⚔️ 經典模式 (7張牌)</button>
                 <button class="btn" onclick="showSubMenu('main')" style="margin-top:14px;">返回</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="friendBattleModal">
+        <div class="modal" style="max-width:440px;text-align:center;">
+            <h2>👥 好友對戰</h2>
+            <p style="margin:8px 0 20px;color:#555;font-weight:700;">建立房間後可選模式、邀請好友並聊天。</p>
+            <div class="modal-buttons">
+                <button class="btn btn-gold" onclick="startOnlineGame('host')">🏠 建立房間</button>
+                <button class="btn btn-cyan" onclick="openLobbyAsJoiner()">🚪 輸入房號加入</button>
+                <button class="btn" onclick="document.getElementById('friendBattleModal').classList.remove('active')">返回主畫面</button>
             </div>
         </div>
     </div>
@@ -1992,7 +1983,6 @@
         let currentUserProfile = null;
         let matchmakingTimerInterval = null;
         let matchmakingSeconds = 0;
-        let selectedOnlineSubMode = 'classic';
         let gameInviteUnsubscribe = null;
         let friendRequestUnsubscribe = null;
         let isAppStarted = false;
@@ -2451,6 +2441,11 @@
             document.getElementById('entertainmentModal').classList.add('active');
         }
 
+        function openFriendBattleMenu() {
+            if (!currentUserProfile || !AuthManager.getCurrentUser()) return;
+            document.getElementById('friendBattleModal').classList.add('active');
+        }
+
         function closeEntertainmentModal() {
             document.getElementById('entertainmentModal').classList.remove('active');
         }
@@ -2530,6 +2525,7 @@
         }
 
         function startMatchmaking(mode, isRanked) {
+            localStorage.removeItem('friendRoom');
             localStorage.removeItem('isRankedMatch');
             localStorage.removeItem('isBotRankedMatch');
             localStorage.removeItem('botMatchName');
@@ -2587,7 +2583,7 @@
             if (existing) existing.remove();
             if (_inviteCountdownTimer) clearInterval(_inviteCountdownTimer);
 
-            const modeLabel = invite.gameMode === 'quick' ? '⚡ 快速模式 (3張牌)' : '⚔️ 經典模式 (7張牌)';
+            const modeLabel = '進入房間後由房主選擇模式';
             let secsLeft = 45;
 
             const overlay = document.createElement('div');
@@ -2648,6 +2644,7 @@
             localStorage.setItem('gameType', 'pvp');
             localStorage.setItem('onlineRole', 'join');
             localStorage.setItem('onlineSubMode', gameMode);
+            localStorage.setItem('friendRoom', 'true');
             localStorage.setItem('roomId', roomId);
             localStorage.setItem('onlineMyName', currentUserProfile?.displayName || '玩家');
             localStorage.removeItem('isRankedMatch');
@@ -2675,24 +2672,18 @@
         }
 
         function showSubMenu(menu) {
-            ['mainModeContainer', 'pveTypeContainer', 'pveDiffContainer', 'pvpTypeContainer', 'onlineTypeContainer', 'onlineModeContainer'].forEach(id => {
+            ['mainModeContainer', 'pveTypeContainer', 'pveDiffContainer', 'pvpTypeContainer'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('hidden');
             });
-            const titles = { main: '選擇對戰模式', pve: '單人模式 - 選擇規則', pvp: '雙人對戰 - 選擇規則', onlineMode: '多人連線 - 選擇規則', online: '多人連線 - PVP' };
+            const titles = { main: '選擇對戰模式', pve: '單人模式 - 選擇規則', pvp: '雙人對戰 - 選擇規則' };
             document.getElementById('modeModalTitle').textContent = titles[menu] || '選擇對戰模式';
-            const containers = { main: 'mainModeContainer', pve: 'pveTypeContainer', pvp: 'pvpTypeContainer', onlineMode: 'onlineModeContainer', online: 'onlineTypeContainer' };
+            const containers = { main: 'mainModeContainer', pve: 'pveTypeContainer', pvp: 'pvpTypeContainer' };
             if (containers[menu]) document.getElementById(containers[menu]).classList.remove('hidden');
             if (menu === 'diff') {
                 document.getElementById('pveDiffContainer').classList.remove('hidden');
                 document.getElementById('modeModalTitle').textContent = '單人模式 - 選擇難度';
             }
-        }
-
-        function selectOnlineSubMode(mode) {
-            selectedOnlineSubMode = mode;
-            localStorage.setItem('onlineSubMode', mode);
-            showSubMenu('online');
         }
 
         function selectPvEType(type) {
@@ -2705,6 +2696,7 @@
         }
 
         function startGame(mode, type = 'pvp', difficulty = 'normal') {
+            localStorage.removeItem('friendRoom');
             localStorage.setItem('gameMode', mode);
             localStorage.setItem('gameType', type);
             localStorage.setItem('pveDifficulty', difficulty);
@@ -2720,13 +2712,15 @@
 
         function startOnlineGame(role) {
             closeModeModal();
+            document.getElementById('friendBattleModal').classList.remove('active');
             if (role === 'host') {
                 const roomCode = Array.from({ length: 4 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[Math.floor(Math.random() * 36)]).join('');
                 sessionStorage.setItem('last_host_room_id', roomCode);
                 localStorage.setItem('gameMode', 'online');
                 localStorage.setItem('gameType', 'pvp');
                 localStorage.setItem('onlineRole', 'host');
-                localStorage.setItem('onlineSubMode', selectedOnlineSubMode);
+                localStorage.setItem('onlineSubMode', 'classic');
+                localStorage.setItem('friendRoom', 'true');
                 localStorage.setItem('onlineMyName', currentUserProfile?.displayName || '玩家1');
                 localStorage.removeItem('isRankedMatch');
                 localStorage.removeItem('myRankedInfo');
@@ -2739,9 +2733,10 @@
         }
 
         function openLobbyAsJoiner() {
+            document.getElementById('friendBattleModal').classList.remove('active');
             document.getElementById('lobbyModal').classList.add('active');
             document.getElementById('lobbyTitle').textContent = '🎮 加入房間';
-            document.getElementById('lobbyModeBadge').textContent = selectedOnlineSubMode === 'quick' ? '快速3張' : '經典7張';
+            document.getElementById('lobbyModeBadge').textContent = '好友房間';
             document.getElementById('lobbyHostSection').classList.add('hidden');
             document.getElementById('lobbyJoinSection').classList.remove('hidden');
             document.getElementById('lobbyFriendsSection').classList.add('hidden');
@@ -2758,7 +2753,8 @@
             localStorage.setItem('gameMode', 'online');
             localStorage.setItem('gameType', 'pvp');
             localStorage.setItem('onlineRole', 'join');
-            localStorage.setItem('onlineSubMode', selectedOnlineSubMode);
+            localStorage.setItem('onlineSubMode', 'classic');
+            localStorage.setItem('friendRoom', 'true');
             localStorage.setItem('onlineMyName', currentUserProfile?.displayName || '玩家2');
             localStorage.removeItem('isRankedMatch');
             localStorage.removeItem('myRankedInfo');

@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/styles.css?v=tutorial2">
+    <link rel="stylesheet" href="css/friend-battle.css?v=1">
     <script src="js/theme.js"></script>
     <script src="js/ui/musicManager.js?v=media1"></script>
     <style>
@@ -423,6 +424,30 @@
                 <div id="lobbyCopyHint" style="color:var(--text-muted);font-size:0.8rem;margin-top:8px;min-height:18px;"></div>
             </div>
 
+            <div id="friendLobbyPanel" class="hidden friend-lobby-panel">
+                <div class="friend-lobby-players">
+                    <div><small>房主</small><strong id="friendHostName">玩家1</strong></div>
+                    <div><small>好友</small><strong id="friendGuestName">等待加入…</strong><button id="friendKickBtn" class="btn hidden" onclick="kickFriendGuest()">踢出</button></div>
+                </div>
+                <label class="friend-lobby-label" for="friendModeSelect">對戰模式</label>
+                <select id="friendModeSelect" onchange="changeFriendSettings()">
+                    <option value="classic">標準模式（7 張牌）</option>
+                    <option value="quick">快速模式（3 張牌）</option>
+                    <option value="fair">公平對決（7 張牌・同稀有度）</option>
+                    <option value="frenzy">狂暴模式（12 張牌）</option>
+                    <option value="draft">三選一對戰（各選 7 次）</option>
+                    <option value="super_draft">超級選卡（各選 4 次・共 8 張）</option>
+                </select>
+                <label class="friend-lobby-check"><input id="friendAllUnlocked" type="checkbox" onchange="changeFriendSettings()"> 全角色解鎖（本場雙方牌庫）</label>
+                <div id="friendReadyInfo" class="friend-ready-info">等待好友加入</div>
+                <button id="friendReadyBtn" class="btn hidden" onclick="toggleFriendReady()">按準備</button>
+                <button id="friendStartBtn" class="btn btn-gold hidden" onclick="startFriendMatch()" disabled>開始對戰</button>
+                <button id="friendInviteBtn" class="btn" onclick="toggleFriendInvites()">📨 邀請好友</button>
+                <div class="friend-chat-title">房間聊天室</div>
+                <div id="friendChatLog" class="friend-chat-log" role="log" aria-live="polite"></div>
+                <form class="friend-chat-form" onsubmit="sendFriendChat(event)"><input id="friendChatInput" maxlength="200" placeholder="輸入訊息…" autocomplete="off"><button class="btn" type="submit">送出</button></form>
+            </div>
+
             <!-- Friends List (host only: invite friends) -->
             <div id="lobbyFriendsSection" class="hidden" style="padding:20px 28px;border-bottom:1px solid var(--glass-border);max-height:200px;overflow-y:auto;">
                 <div style="color:var(--text-muted);font-size:0.72rem;letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;">📨 邀請好友</div>
@@ -437,8 +462,18 @@
                     <div class="lobby-pulse" style="width:10px;height:10px;border-radius:50%;background:var(--neon-green);animation:pulse 1.5s infinite;flex-shrink:0;"></div>
                     <span id="networkWaitingText">初始化網路中...</span>
                 </div>
-                <button id="cancelLobbyBtn" class="btn" onclick="location.href='index.html'" style="width:100%;opacity:0.7;">取消連線</button>
+                <button id="cancelLobbyBtn" class="btn" onclick="leaveNetworkLobby()" style="width:100%;opacity:0.7;">取消連線</button>
             </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="friendDraftOverlay" style="z-index:1001;background:rgba(0,0,0,.9);">
+        <div class="modal glass friend-draft-modal">
+            <h2 id="friendDraftTitle">選卡對戰</h2>
+            <p id="friendDraftStatus">等待房主發牌…</p>
+            <div id="friendDraftCountdown" class="friend-draft-countdown" role="timer" hidden></div>
+            <div id="friendDraftCards" class="friend-draft-cards"></div>
+            <div id="friendDraftProgress"></div>
         </div>
     </div>
 
@@ -797,6 +832,7 @@
     <script src="js/data/characters.js"></script>
     <script src="js/core/tutorialSystem.js?v=manga2"></script>
     <script src="js/core/gameState.js?v=manga7"></script>
+    <script src="js/core/onlineBattleSync.js"></script>
     <script src="js/core/npcAI.js"></script>
     <script src="js/core/battleSystem.js?v=manga6"></script>
     <script src="js/ui/animations.js?v=manga7"></script>
@@ -844,7 +880,7 @@
             stopChoiceTimer(kind);
             if (!timedMatch()) return;
             const clock = document.getElementById(kind === 'initial' ? 'initialChoiceClock' : 'replacementChoiceClock');
-            const deadline = Date.now() + 20000;
+            const deadline = Date.now() + (kind === 'initial' ? 30000 : 20000);
             const tick = () => {
                 const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
                 clock.textContent = `自動選擇倒數 ${left} 秒`;
@@ -883,6 +919,319 @@
                 <div class="battle-select-stats"><span>HP ${hp}</span><span>ATK ${formatCardStat(card.atk)}</span></div>
                 ${card.passive ? `<div class="battle-passive-note"><strong>被動：${escapeBattleHtml(card.passive.name)}</strong><span>${escapeBattleHtml(card.passive.desc || '無描述')}</span></div>` : ''}
                 <div class="battle-select-skill-title">技能 / SKILLS</div>${skillsHtml}`;
+        }
+
+        let friendGuestReady = false;
+        let friendLocalReady = false;
+        let friendSettingsVersion = 0;
+        let friendDraft = null;
+        const FRIEND_DRAFT_CHOICE_MS = 30000;
+        let friendDraftTimeout = null;
+        let friendDraftCountdownInterval = null;
+        const friendModeNames = {
+            classic: '標準模式', quick: '快速模式', fair: '公平對決',
+            frenzy: '狂暴模式', draft: '三選一對戰', super_draft: '超級選卡模式'
+        };
+
+        function showFriendLobby() {
+            window.friendLobbyActive = true;
+            document.querySelector('#networkWaitingOverlay > .modal').classList.add('friend-room-layout');
+            document.getElementById('friendLobbyPanel').classList.remove('hidden');
+            document.getElementById('networkWaitingOverlay').classList.remove('hidden');
+            document.getElementById('networkWaitingOverlay').classList.add('active');
+            document.getElementById('networkWaitingTitle').textContent = '好友對戰房間';
+        }
+
+        function updateFriendLobbyPlayers(role) {
+            document.getElementById('friendHostName').textContent = role === 'host' ? GameState.player1.name : (window.opponentPlayerInfo?.name || '房主');
+            document.getElementById('friendGuestName').textContent = NetManager.connected
+                ? (role === 'host' ? (window.opponentPlayerInfo?.name || '好友已加入') : GameState.player2.name)
+                : '等待加入…';
+            document.getElementById('friendKickBtn').classList.toggle('hidden', role !== 'host' || !NetManager.connected);
+            document.getElementById('friendReadyBtn').classList.toggle('hidden', role !== 'join' || !NetManager.connected);
+            document.getElementById('friendStartBtn').classList.toggle('hidden', role !== 'host');
+            document.getElementById('friendStartBtn').disabled = role !== 'host' || !NetManager.connected || !friendGuestReady;
+            document.getElementById('friendModeSelect').disabled = role !== 'host';
+            document.getElementById('friendAllUnlocked').disabled = role !== 'host';
+            document.getElementById('friendReadyInfo').textContent = !NetManager.connected ? '等待好友加入' :
+                role === 'host' ? (friendGuestReady ? '好友已準備，可以開始對戰' : '等待好友按準備') :
+                (friendLocalReady ? '已準備，等待房主開始' : '選好規則後請按準備');
+            document.getElementById('networkWaitingText').textContent = NetManager.connected ? '兩位玩家已連線' : '等待好友加入…';
+        }
+
+        function initializeFriendLobby(role) {
+            friendGuestReady = false;
+            friendLocalReady = false;
+            showFriendLobby();
+            document.getElementById('friendInviteBtn').classList.toggle('hidden', role !== 'host');
+            document.getElementById('lobbyFriendsSection').classList.add('hidden');
+            updateFriendLobbyPlayers(role);
+            if (role === 'host') changeFriendSettings();
+        }
+
+        function changeFriendSettings() {
+            if (!NetManager.isHost || !window.friendLobbyActive) return;
+            friendGuestReady = false;
+            friendSettingsVersion++;
+            const mode = document.getElementById('friendModeSelect').value;
+            localStorage.setItem('onlineSubMode', mode);
+            NetManager.sendState({ type: 'lobby_settings', mode, allUnlocked: document.getElementById('friendAllUnlocked').checked, version: friendSettingsVersion });
+            document.getElementById('lobbyModeBadge').textContent = friendModeNames[mode];
+            updateFriendLobbyPlayers('host');
+        }
+
+        function applyFriendSettings(settings) {
+            if (!friendModeNames[settings.mode]) return;
+            document.getElementById('friendModeSelect').value = settings.mode;
+            document.getElementById('friendAllUnlocked').checked = !!settings.allUnlocked;
+            document.getElementById('lobbyModeBadge').textContent = friendModeNames[settings.mode];
+            localStorage.setItem('onlineSubMode', settings.mode);
+            friendSettingsVersion = settings.version || 0;
+            friendLocalReady = false;
+            document.getElementById('friendReadyBtn').textContent = '按準備';
+            updateFriendLobbyPlayers('join');
+        }
+
+        function toggleFriendReady() {
+            if (NetManager.isHost || !NetManager.connected || !window.friendLobbyActive) return;
+            friendLocalReady = !friendLocalReady;
+            NetManager.sendAction({ type: 'lobby_ready', ready: friendLocalReady, version: friendSettingsVersion });
+            document.getElementById('friendReadyBtn').textContent = friendLocalReady ? '取消準備' : '按準備';
+            updateFriendLobbyPlayers('join');
+        }
+
+        function startFriendMatch() {
+            if (!NetManager.isHost || !NetManager.connected || !friendGuestReady || !window.friendLobbyActive) return;
+            const settings = { type: 'lobby_start', mode: document.getElementById('friendModeSelect').value,
+                allUnlocked: document.getElementById('friendAllUnlocked').checked, version: friendSettingsVersion };
+            window.friendLobbyActive = false;
+            document.getElementById('friendLobbyPanel').classList.add('hidden');
+            document.getElementById('lobbyHostSection').classList.add('hidden');
+            document.getElementById('lobbyFriendsSection').classList.add('hidden');
+            NetManager.sendState(settings);
+            window.beginFriendOnlineMatch();
+        }
+
+        function kickFriendGuest() {
+            if (!NetManager.isHost || !NetManager.connected || !window.friendLobbyActive) return;
+            NetManager.sendAction({ type: 'lobby_kick' });
+            setTimeout(() => NetManager.conn?.close(), 150);
+        }
+
+        function toggleFriendInvites() {
+            if (!NetManager.isHost || !window.friendLobbyActive) return;
+            document.getElementById('lobbyFriendsSection').classList.toggle('hidden');
+        }
+
+        function handleFriendLobbyDisconnect(role) {
+            if (role === 'join') { alert('房主已離開房間。'); location.href = 'index.html'; return; }
+            friendGuestReady = false;
+            window.opponentPlayerInfo = null;
+            updateFriendLobbyPlayers('host');
+            if (typeof NetManager.reopenRoom === 'function') NetManager.reopenRoom();
+        }
+
+        function leaveNetworkLobby() {
+            window.leavingLobby = true;
+            localStorage.removeItem('friendRoom');
+            NetManager.disconnect();
+            location.href = 'index.html';
+        }
+
+        function sendFriendChat(event) {
+            event.preventDefault();
+            const input = document.getElementById('friendChatInput');
+            const message = input.value.trim().slice(0, 200);
+            if (!message || !NetManager.connected || !window.friendLobbyActive) return;
+            appendFriendChat(localStorage.getItem('onlineMyName') || '我', message);
+            NetManager.sendAction({ type: 'lobby_chat', message });
+            input.value = '';
+        }
+
+        function appendFriendChat(name, message) {
+            const log = document.getElementById('friendChatLog');
+            const line = document.createElement('div');
+            line.className = 'friend-chat-line';
+            const label = document.createElement('b');
+            label.textContent = `${String(name).slice(0, 32)}：`;
+            line.append(label, document.createTextNode(String(message).slice(0, 200)));
+            log.appendChild(line);
+            while (log.children.length > 50) log.firstChild.remove();
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function setupFriendFairDistribution() {
+            const raritiesFor = playerKey => {
+                const unlocked = GameState[playerKey].unlockedCharacters;
+                return new Set(getDrawableCharacters()
+                    .filter(card => !unlocked || unlocked.includes(card.name))
+                    .map(card => card.rarity));
+            };
+            const first = raritiesFor('player1');
+            const second = raritiesFor('player2');
+            const common = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC']
+                .filter(rarity => first.has(rarity) && second.has(rarity));
+            GameState.setupRankedDistribution(7);
+            const fallback = common[0] || 'COMMON';
+            GameState.rarityDistribution = GameState.rarityDistribution.map(rarity => common.includes(rarity) ? rarity : fallback);
+        }
+
+        function showFriendDraftWaiting() {
+            clearFriendDraftClock();
+            const mode = localStorage.getItem('onlineSubMode');
+            friendDraft = { mode, round: 0, offer: null, used: new Set(), decks: { player1: [], player2: [] } };
+            const overlay = document.getElementById('friendDraftOverlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('active');
+            document.getElementById('networkWaitingOverlay').classList.add('hidden');
+            document.getElementById('networkWaitingOverlay').classList.remove('active');
+            document.getElementById('friendDraftTitle').textContent = friendModeNames[mode];
+            document.getElementById('friendDraftStatus').textContent = '等待房主發牌…';
+            document.getElementById('friendDraftCards').replaceChildren();
+        }
+
+        function startFriendDraft() {
+            showFriendDraftWaiting();
+            sendNextFriendDraftOffer();
+        }
+
+        function sendNextFriendDraftOffer() {
+            if (!NetManager.isHost || !friendDraft) return;
+            const total = friendDraft.mode === 'super_draft' ? 8 : 14;
+            if (friendDraft.round >= total) { completeFriendDraft(); return; }
+            const count = friendDraft.mode === 'super_draft' ? 2 : 3;
+            let available = getDrawableCharacters().filter(c => !friendDraft.used.has(String(c.id)));
+            if (friendDraft.mode === 'super_draft') {
+                const grouped = Object.groupBy ? Object.groupBy(available, c => c.rarity) :
+                    available.reduce((groups, card) => ((groups[card.rarity] ||= []).push(card), groups), {});
+                const valid = Object.values(grouped).filter(group => group.length >= 2);
+                if (!valid.length) return;
+                available = valid[Math.floor(Math.random() * valid.length)];
+            }
+            const offer = [];
+            for (let i = 0; i < count; i++) {
+                const index = Math.floor(Math.random() * available.length);
+                const card = available.splice(index, 1)[0];
+                offer.push(card.id);
+                friendDraft.used.add(String(card.id));
+            }
+            const packet = { type: 'draft_offer', round: friendDraft.round, mode: friendDraft.mode,
+                chooser: friendDraft.round % 2 === 0 ? 'player1' : 'player2', offer };
+            NetManager.sendAction(packet);
+            receiveFriendDraftOffer(packet);
+        }
+
+        function clearFriendDraftClock() {
+            clearTimeout(friendDraftTimeout);
+            clearInterval(friendDraftCountdownInterval);
+            friendDraftTimeout = null;
+            friendDraftCountdownInterval = null;
+            const clock = document.getElementById('friendDraftCountdown');
+            if (clock) clock.hidden = true;
+        }
+
+        function startFriendDraftClock(packet) {
+            clearFriendDraftClock();
+            const clock = document.getElementById('friendDraftCountdown');
+            const deadline = Date.now() + FRIEND_DRAFT_CHOICE_MS;
+            const tick = () => {
+                if (!friendDraft?.offer || friendDraft.offer.round !== packet.round) return;
+                const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+                clock.textContent = `選卡倒數 ${seconds} 秒・逾時自動選第一張`;
+                clock.classList.toggle('urgent', seconds <= 5);
+                if (seconds === 0 && !NetManager.isHost) {
+                    document.querySelectorAll('#friendDraftCards button').forEach(button => button.disabled = true);
+                    document.getElementById('friendDraftStatus').textContent = '時間到，等待房主同步選牌…';
+                }
+            };
+            clock.hidden = false;
+            tick();
+            friendDraftCountdownInterval = setInterval(tick, 250);
+            if (NetManager.isHost) {
+                friendDraftTimeout = setTimeout(() => {
+                    if (friendDraft?.offer?.round === packet.round) resolveFriendDraftPick(0, true);
+                }, FRIEND_DRAFT_CHOICE_MS);
+            }
+        }
+
+        function receiveFriendDraftOffer(packet) {
+            if (!friendDraft) { (window.pendingFriendDraftActions ||= []).push(packet); return; }
+            if (packet.round !== friendDraft.round || !Array.isArray(packet.offer)) return;
+            friendDraft.offer = packet;
+            const localKey = NetManager.isHost ? 'player1' : 'player2';
+            const myTurn = packet.chooser === localKey;
+            const total = packet.mode === 'super_draft' ? 8 : 14;
+            document.getElementById('friendDraftProgress').textContent = `${friendDraft.lastAuto ? '上回合逾時，已自動選牌・' : ''}第 ${packet.round + 1} / ${total} 次選卡・你的牌 ${friendDraft.decks[localKey].length} 張`;
+            document.getElementById('friendDraftStatus').textContent = myTurn
+                ? (packet.mode === 'super_draft' ? '選一張給自己，另一張送給對手' : '從三張牌中選一張')
+                : '等待對手選卡…';
+            const container = document.getElementById('friendDraftCards');
+            container.replaceChildren();
+            packet.offer.forEach((id, index) => {
+                const card = CHARACTER_BY_ID[id];
+                if (!card) return;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `select-card glass ${getRarityClass(card.rarity)}`;
+                button.innerHTML = renderCardInfo(card);
+                button.disabled = !myTurn;
+                button.onclick = () => chooseFriendDraftCard(index, packet.round);
+                container.appendChild(button);
+            });
+            startFriendDraftClock(packet);
+        }
+
+        function chooseFriendDraftCard(index, round) {
+            if (!friendDraft?.offer || round !== friendDraft.round || !Number.isInteger(index) || index < 0 || index >= friendDraft.offer.offer.length) return;
+            const localKey = NetManager.isHost ? 'player1' : 'player2';
+            if (friendDraft.offer.chooser !== localKey) return;
+            document.querySelectorAll('#friendDraftCards button').forEach(btn => btn.disabled = true);
+            document.getElementById('friendDraftStatus').textContent = '已選擇，正在同步…';
+            if (NetManager.isHost) resolveFriendDraftPick(index);
+            else NetManager.sendAction({ type: 'draft_pick', round: friendDraft.round, index });
+        }
+
+        function resolveFriendDraftPick(index, automatic = false) {
+            if (!NetManager.isHost || !friendDraft?.offer || !Number.isInteger(index) || index < 0 || index >= friendDraft.offer.offer.length) return;
+            const result = { type: 'draft_result', round: friendDraft.round, index, automatic };
+            applyFriendDraftResult(result);
+            NetManager.sendAction(result);
+            setTimeout(sendNextFriendDraftOffer, 100);
+        }
+
+        function applyFriendDraftResult(result) {
+            if (!friendDraft) { (window.pendingFriendDraftActions ||= []).push(result); return; }
+            const offer = friendDraft?.offer;
+            if (!offer || result.round !== friendDraft.round || !Number.isInteger(result.index)) return;
+            const chosen = CHARACTER_BY_ID[offer.offer[result.index]];
+            if (!chosen) return;
+            clearFriendDraftClock();
+            friendDraft.lastAuto = !!result.automatic;
+            friendDraft.decks[offer.chooser].push(chosen.name);
+            if (friendDraft.mode === 'super_draft') {
+                const other = offer.chooser === 'player1' ? 'player2' : 'player1';
+                friendDraft.decks[other].push(CHARACTER_BY_ID[offer.offer[1 - result.index]].name);
+            }
+            friendDraft.round++;
+            friendDraft.offer = null;
+            document.getElementById('friendDraftCards').replaceChildren();
+            document.getElementById('friendDraftStatus').textContent = '下一輪選卡準備中…';
+            if (!NetManager.isHost && friendDraft.round >= (friendDraft.mode === 'super_draft' ? 8 : 14)) completeFriendDraft();
+        }
+
+        async function completeFriendDraft() {
+            if (!friendDraft || friendDraft.finished) return;
+            friendDraft.finished = true;
+            clearFriendDraftClock();
+            GameState.setDeckForPlayer('player1', friendDraft.decks.player1);
+            GameState.setDeckForPlayer('player2', friendDraft.decks.player2);
+            GameState.player1.unlockedCharacters = null;
+            GameState.player2.unlockedCharacters = null;
+            document.getElementById('friendDraftOverlay').classList.remove('active');
+            document.getElementById('friendDraftOverlay').classList.add('hidden');
+            const localKey = NetManager.isHost ? 'player1' : 'player2';
+            selectionPhase = localKey + '_draw';
+            await startDrawPhase(localKey, false);
         }
 
         async function initGame() {
@@ -962,7 +1311,8 @@
             } else if (mode === 'online') {
                 window.localOnlineRole = localStorage.getItem('onlineRole');
                 const role = window.localOnlineRole;
-                const onlineSubMode = localStorage.getItem('onlineSubMode') || 'classic';
+                let onlineSubMode = localStorage.getItem('onlineSubMode') || 'classic';
+                const friendRoom = localStorage.getItem('friendRoom') === 'true' && localStorage.getItem('fromCompetitiveMode') !== 'true';
                 const overlay = document.getElementById('networkWaitingOverlay');
                 overlay.classList.remove('hidden');
                 overlay.classList.add('active');
@@ -974,10 +1324,19 @@
                     else GameState.player2.name = myName;
                 }
 
-                NetManager.onConnected = async () => {
+                const beginOnlineMatch = async () => {
+                    onlineSubMode = localStorage.getItem('onlineSubMode') || 'classic';
+                    if (friendRoom) {
+                        window.friendLobbyActive = false;
+                        document.querySelector('#networkWaitingOverlay > .modal').classList.remove('friend-room-layout');
+                        document.getElementById('friendLobbyPanel').classList.add('hidden');
+                        document.getElementById('lobbyHostSection').classList.add('hidden');
+                        document.getElementById('lobbyFriendsSection').classList.add('hidden');
+                    }
                     overlay.classList.remove('active');
                     overlay.classList.add('hidden');
                     GameState.init('online', 'pvp', 'normal');
+                    GameState.rarityDistribution = null;
                     GameState.onlineSubMode = onlineSubMode; // For getCardCount()
                     // Restore names after init
                     const myN = localStorage.getItem('onlineMyName');
@@ -1006,8 +1365,16 @@
                         const myUnlockedChars = (() => {
                             try { return JSON.parse(localStorage.getItem('myUnlockedChars') || 'null'); } catch(e) { return null; }
                         })();
-                        GameState.player1.unlockedCharacters = myUnlockedChars;
-                        GameState.player2.unlockedCharacters = window.opponentPlayerInfo?.unlockedCharacters || null;
+                        const allUnlocked = friendRoom && document.getElementById('friendAllUnlocked').checked;
+                        GameState.player1.unlockedCharacters = allUnlocked ? null : myUnlockedChars;
+                        GameState.player2.unlockedCharacters = allUnlocked ? null : window.opponentPlayerInfo?.unlockedCharacters || null;
+
+                        if (onlineSubMode === 'fair') setupFriendFairDistribution();
+
+                        if (friendRoom && (onlineSubMode === 'draft' || onlineSubMode === 'super_draft')) {
+                            startFriendDraft();
+                            return;
+                        }
 
                         // BOTH players draw deterministically from seed
                         GameState.drawCards('player1', GameState.getCardCount());
@@ -1020,8 +1387,45 @@
                     }
                 };
 
+                NetManager.onConnected = async () => {
+                    if (friendRoom) {
+                        initializeFriendLobby(role);
+                        return;
+                    }
+                    await beginOnlineMatch();
+                };
+                window.beginFriendOnlineMatch = beginOnlineMatch;
+
                 NetManager.onDataReceived = (action) => {
-                    handleRemoteAction(action);
+                    if (!action) return;
+                    if (action.type === 'battle_sync' && Number.isSafeInteger(action.snapshot?.revision)) {
+                        receivedBattleSyncRevision = Math.max(receivedBattleSyncRevision, action.snapshot.revision);
+                        if (window.resolveRemoteReplacement && action.snapshot.revision > battleRevision) {
+                            window.resolveRemoteReplacement();
+                            window.resolveRemoteReplacement = null;
+                        }
+                        if (window.resolveRemoteMahjongChoice && action.snapshot.revision > battleRevision) {
+                            window.resolveRemoteMahjongChoice(null);
+                            window.resolveRemoteMahjongChoice = null;
+                        }
+                    }
+                    if (action.type === 'replace_required' && action.playerKey === getLocalPlayerKey() &&
+                        Number.isSafeInteger(action.revision)) {
+                        receivedReplaceRequirementRevision = Math.max(receivedReplaceRequirementRevision, action.revision);
+                        if (window.resolveRemoteMahjongChoice && action.revision > battleRevision) {
+                            window.resolveRemoteMahjongChoice(null);
+                            window.resolveRemoteMahjongChoice = null;
+                        }
+                    }
+                    // Replacement and a skill's interactive choice must reach an action
+                    // that is currently waiting for them; other packets stay ordered.
+                    if (['replace_death', 'replace_required', 'replace_death_request', 'sync_mahjong_choice', 'battle_sync_request'].includes(action.type)) {
+                        handleRemoteAction(action).catch(error => console.error('Remote action failed:', error));
+                        return;
+                    }
+                    remoteActionQueue = remoteActionQueue
+                        .then(() => handleRemoteAction(action))
+                        .catch(error => console.error('Remote action failed:', error));
                 };
 
                 NetManager.onPeerStateChange = async (state) => {
@@ -1047,12 +1451,20 @@
                         const myUnlockedChars = (() => {
                             try { return JSON.parse(localStorage.getItem('myUnlockedChars') || 'null'); } catch(e) { return null; }
                         })();
-                        if (role === 'host') {
-                            GameState.player1.unlockedCharacters = myUnlockedChars;
-                            GameState.player2.unlockedCharacters = window.opponentPlayerInfo?.unlockedCharacters || null;
-                        } else {
-                            GameState.player2.unlockedCharacters = myUnlockedChars;
-                            GameState.player1.unlockedCharacters = window.opponentPlayerInfo?.unlockedCharacters || null;
+                        const allUnlocked = friendRoom && document.getElementById('friendAllUnlocked').checked;
+                        GameState.player2.unlockedCharacters = allUnlocked ? null : myUnlockedChars;
+                        GameState.player1.unlockedCharacters = allUnlocked ? null : window.opponentPlayerInfo?.unlockedCharacters || null;
+
+                        if (onlineSubMode === 'fair') setupFriendFairDistribution();
+
+                        if (friendRoom && (onlineSubMode === 'draft' || onlineSubMode === 'super_draft')) {
+                            showFriendDraftWaiting();
+                            for (const queued of (window.pendingFriendDraftActions || [])) {
+                                if (queued.type === 'draft_offer') receiveFriendDraftOffer(queued);
+                                else if (queued.type === 'draft_result') applyFriendDraftResult(queued);
+                            }
+                            window.pendingFriendDraftActions = [];
+                            return;
                         }
 
                         // BOTH players draw deterministically from seed
@@ -1062,6 +1474,11 @@
                         const localPlayerKey = 'player2';
                         selectionPhase = localPlayerKey + '_draw';
                         await startDrawPhase(localPlayerKey, false); // false = don't redraw
+                    } else if (state.type === 'lobby_settings' && friendRoom && role === 'join') {
+                        applyFriendSettings(state);
+                    } else if (state.type === 'lobby_start' && friendRoom && role === 'join') {
+                        applyFriendSettings(state);
+                        await beginOnlineMatch();
                     } else if (state.type === 'thinking') {
                         // Show opponent thinking
                         const opponentThinkingId = role === 'host' ? 'p2Thinking' : 'p1Thinking';
@@ -1093,6 +1510,7 @@
                     const oppPrefix = role === 'host' ? 'p2' : 'p1';
                     // Store opponent info for rank reveal
                     window.opponentPlayerInfo = info;
+                    if (friendRoom) updateFriendLobbyPlayers(role);
                     // Show rank badge in header
                     if (info.isRanked && info.rankDisplay) {
                         const rankBadge = document.getElementById(oppPrefix + 'RankBadge');
@@ -1128,7 +1546,12 @@
                 };
 
                 NetManager.onDisconnected = () => {
+                    if (window.leavingLobby) return;
                     if (window.isRematching) return;
+                    if (friendRoom && window.friendLobbyActive) {
+                        handleFriendLobbyDisconnect(role);
+                        return;
+                    }
                     const inSettlement = (typeof GameState !== 'undefined' && GameState.phase === 'game_over') ||
                                          (document.getElementById('settlementOverlay') && document.getElementById('settlementOverlay').classList.contains('active'));
                     if (inSettlement) {
@@ -1145,7 +1568,7 @@
                 };
 
                 const isCompetitive = localStorage.getItem('fromCompetitiveMode') === 'true';
-                document.getElementById('lobbyModeBadge').textContent = onlineSubMode === 'quick' ? '快速3張' : '經典7張';
+                document.getElementById('lobbyModeBadge').textContent = friendRoom ? '好友對戰' : (onlineSubMode === 'quick' ? '快速3張' : '經典7張');
 
                 if (role === 'host') {
                     // Host Player is Player 1
@@ -1442,7 +1865,78 @@
             const opponentKey = NetManager.isHost ? 'player2' : 'player1';
             const localKey = NetManager.isHost ? 'player1' : 'player2';
 
+            if (action.type === 'battle_sync_request') {
+                if (lastLocalBattleSnapshot && lastLocalBattleSnapshot.revision >= action.revision) {
+                    NetManager.sendAction({ type: 'battle_sync', snapshot: lastLocalBattleSnapshot });
+                }
+                return;
+            }
+            if (action.type === 'replace_death_request') {
+                if (lastLocalReplacement?.revision === action.revision) NetManager.sendAction(lastLocalReplacement);
+                return;
+            }
+            if (action.type === 'replace_required') {
+                if (action.playerKey !== localKey || !Number.isSafeInteger(action.revision) ||
+                    action.revision <= battleRevision || !Array.isArray(action.playerState?.standbyCards)) return;
+                if (lastLocalReplacement?.revision === action.revision) {
+                    NetManager.sendAction(lastLocalReplacement);
+                    return;
+                }
+                if (pendingReplacementRequirements.has(action.revision) ||
+                    document.getElementById('replacementModal').classList.contains('active')) return;
+                pendingReplacementRequirements.add(action.revision);
+                if (window.resolveRemoteReplacement) window.resolveRemoteReplacement();
+                while (isProcessing) await new Promise(resolve => setTimeout(resolve, 50));
+                if (lastLocalReplacement?.revision === action.revision) {
+                    NetManager.sendAction(lastLocalReplacement);
+                    return;
+                }
+                const player = GameState[localKey];
+                for (const field of Object.keys(player)) if (field !== 'allCards') delete player[field];
+                Object.assign(player, JSON.parse(JSON.stringify(action.playerState)));
+                GameState.phase = 'battle';
+                GameState.winner = null;
+                updateUI();
+                await promptReplacement(localKey);
+                return;
+            }
+            if (action.type === 'battle_sync') {
+                while (isProcessing) await new Promise(resolve => setTimeout(resolve, 50));
+                applyResolvedBattleState(action.snapshot);
+                return;
+            }
+
+            if (action.type === 'lobby_ready' && NetManager.isHost && window.friendLobbyActive && action.version === friendSettingsVersion) {
+                friendGuestReady = !!action.ready;
+                updateFriendLobbyPlayers('host');
+                return;
+            }
+            if (action.type === 'lobby_chat' && window.friendLobbyActive) {
+                appendFriendChat(window.opponentPlayerInfo?.name || '好友', action.message || '');
+                return;
+            }
+            if (action.type === 'lobby_kick' && window.friendLobbyActive) {
+                window.leavingLobby = true;
+                alert('房主已將你移出房間。');
+                location.href = 'index.html';
+                return;
+            }
+            if (action.type === 'draft_offer') { receiveFriendDraftOffer(action); return; }
+            if (action.type === 'draft_pick' && NetManager.isHost && friendDraft?.offer?.chooser === 'player2' && action.round === friendDraft.round) {
+                resolveFriendDraftPick(action.index);
+                return;
+            }
+            if (action.type === 'draft_result' && !NetManager.isHost) { applyFriendDraftResult(action); return; }
+
             if (action.type === 'replace_death') {
+                if (Number.isSafeInteger(action.revision) && action.revision <= battleRevision) return;
+                if (action.replacementId && appliedRemoteReplacementIds.has(action.replacementId)) return;
+                if (!window.resolveRemoteReplacement) {
+                    if (!action.replacementId || !pendingRemoteReplacements.some(packet => packet.replacementId === action.replacementId)) {
+                        pendingRemoteReplacements.push(action);
+                    }
+                    return;
+                }
                 const player = GameState[opponentKey];
                 const outgoing = GameState.replacementOutgoing(opponentKey);
                 const incoming = player.standbyCards[action.skillIdx];
@@ -1461,6 +1955,7 @@
                     window.resolveRemoteReplacement();
                     window.resolveRemoteReplacement = null;
                 }
+                if (action.replacementId) appliedRemoteReplacementIds.add(action.replacementId);
                 return;
             } else if (action.type === 'surrender') {
                 GameState.handleSurrender(opponentKey);
@@ -1487,16 +1982,26 @@
                     startBattle();
                 }
             } else if (action.type === 'do_action') {
+                if (Number.isSafeInteger(action.revision) && action.revision <= battleRevision) return;
+                waitForBattleSync(action.revision || battleRevision + 1);
                 applyRemoteTurnAnchor(action);
-                doAction(action.actionType, action.skillIdx, true);
+                await doAction(action.actionType, action.skillIdx, true);
             } else if (action.type === 'retreat') {
+                if (Number.isSafeInteger(action.revision) && action.revision <= battleRevision) return;
+                waitForBattleSync(action.revision || battleRevision + 1);
                 applyRemoteTurnAnchor(action);
                 const retreating = GameState[opponentKey];
-                await ComicMotion.swap({ outgoing: retreating.battleCard, incoming: retreating.standbyCards[action.skillIdx], opponent: true });
-                BattleSystem.retreat(opponentKey, action.skillIdx);
-                updateUI();
-                await GameState.endTurn();
-                updateUI();
+                window.replayingRemoteBattleAction = true;
+                try {
+                    await ComicMotion.swap({ outgoing: retreating.battleCard, incoming: retreating.standbyCards[action.skillIdx], opponent: true });
+                    BattleSystem.retreat(opponentKey, action.skillIdx);
+                    updateUI();
+                    await GameState.endTurn();
+                    if (GameState.phase === 'game_over') awaitingAuthoritativeVictory = true;
+                    updateUI();
+                } finally {
+                    window.replayingRemoteBattleAction = false;
+                }
             } else if (action.type === 'sync_mahjong_choice') {
                 if (window.resolveRemoteMahjongChoice) {
                     window.resolveRemoteMahjongChoice(action.characterId);
@@ -1622,6 +2127,7 @@
         };
 
         function startBattle() {
+            if (GameState.phase === 'battle') return;
             stopChoiceTimer('initial');
             document.getElementById('selectionPhase').classList.add('hidden');
             document.getElementById('battleContainer').style.display = 'flex';
@@ -1639,6 +2145,17 @@
             updateUI();
             GameState.addLog('戰鬥開始！', 'skill');
             updateBattleLog();
+            if (GameState.mode === 'online') {
+                if (NetManager.isHost) {
+                    initialBattleSynced = true;
+                    lastLocalBattleSnapshot = OnlineBattleSync.capture(GameState, window.GameRNG, 0);
+                    if (!NetManager.sendAction({ type: 'battle_sync', snapshot: lastLocalBattleSnapshot })) {
+                        NetManager.onDisconnected?.();
+                    }
+                } else {
+                    waitForBattleSync(0);
+                }
+            }
 
             // Trigger AI if it's Player 2's turn in story, pve, or tutorial
             if ((GameState.mode === 'tutorial' || GameState.mode === 'story' || GameState.type === 'pve') && GameState.currentPlayer === 2) {
@@ -1654,6 +2171,92 @@
 
         let turnTimerInterval = null;
         let turnEndTime = 0;
+        let turnTimerKey = null;
+        let battleRevision = 0;
+        let initialBattleSynced = false;
+        let awaitingBattleSyncRevision = null;
+        let battleSyncRetry = null;
+        let lastLocalBattleSnapshot = null;
+        let pendingRemoteReplacements = [];
+        let appliedRemoteReplacementIds = new Set();
+        let localReplacementSequence = 0;
+        let pendingReplacementRequirements = new Set();
+        let lastLocalReplacement = null;
+        let replacementRetryTimer = null;
+        let receivedBattleSyncRevision = 0;
+        let receivedReplaceRequirementRevision = 0;
+        let awaitingAuthoritativeVictory = false;
+        let remoteActionQueue = Promise.resolve();
+
+        window.hasReceivedBattleSyncForCurrentAction = () =>
+            receivedBattleSyncRevision > battleRevision || receivedReplaceRequirementRevision > battleRevision;
+
+        window.waitForRemoteReplacement = playerKey => new Promise(resolve => {
+            const player = GameState[playerKey];
+            const { allCards, ...playerFields } = player || {};
+            const requirement = player && !window.replayingRemoteBattleAction ? { type: 'replace_required', playerKey, revision: battleRevision + 1,
+                playerState: JSON.parse(JSON.stringify(playerFields)) } : null;
+            if (requirement) NetManager.sendAction(requirement);
+            if (replacementRetryTimer) clearInterval(replacementRetryTimer);
+            window.resolveRemoteReplacement = () => {
+                if (replacementRetryTimer) clearInterval(replacementRetryTimer);
+                replacementRetryTimer = null;
+                window.resolveRemoteReplacement = null;
+                resolve();
+            };
+            replacementRetryTimer = setInterval(() => {
+                if (!NetManager.connected) return;
+                if (requirement) NetManager.sendAction(requirement);
+                NetManager.sendAction({ type: 'replace_death_request', revision: battleRevision + 1 });
+            }, 3000);
+            if (pendingRemoteReplacements.length) {
+                const replacement = pendingRemoteReplacements.shift();
+                handleRemoteAction(replacement).catch(error => console.error('Replacement failed:', error));
+            } else if (receivedBattleSyncRevision > battleRevision) {
+                window.resolveRemoteReplacement();
+            }
+        });
+
+        function waitForBattleSync(revision) {
+            awaitingBattleSyncRevision = revision;
+            if (battleSyncRetry) clearInterval(battleSyncRetry);
+            battleSyncRetry = setInterval(() => {
+                if (awaitingBattleSyncRevision === null || !NetManager.connected) return;
+                NetManager.sendAction({ type: 'battle_sync_request', revision: awaitingBattleSyncRevision });
+            }, 3000);
+            stopTurnTimer();
+            updateUI();
+        }
+
+        function sendResolvedBattleState() {
+            battleRevision++;
+            lastLocalBattleSnapshot = OnlineBattleSync.capture(GameState, window.GameRNG, battleRevision);
+            if (!NetManager.sendAction({ type: 'battle_sync', snapshot: lastLocalBattleSnapshot })) {
+                NetManager.onDisconnected?.();
+            }
+        }
+
+        function applyResolvedBattleState(snapshot) {
+            const wasGameOver = GameState.phase === 'game_over';
+            const currentRevision = snapshot?.revision === 0 && !initialBattleSynced ? -1 : battleRevision;
+            if (!OnlineBattleSync.apply(GameState, window.GameRNG, snapshot, currentRevision)) return;
+            battleRevision = snapshot.revision;
+            initialBattleSynced = true;
+            pendingRemoteReplacements = [];
+            pendingReplacementRequirements.clear();
+            if (awaitingBattleSyncRevision !== null && battleRevision >= awaitingBattleSyncRevision) {
+                awaitingBattleSyncRevision = null;
+                if (battleSyncRetry) clearInterval(battleSyncRetry);
+                battleSyncRetry = null;
+            }
+            if (GameState.phase === 'game_over') GameState.checkWin();
+            updateUI();
+            updateBattleLog();
+            if ((!wasGameOver || awaitingAuthoritativeVictory) && GameState.phase === 'game_over' && GameState.winner !== null) {
+                Animations.victory(GameState.winner === 1 ? GameState.player1.name : GameState.player2.name);
+            }
+            awaitingAuthoritativeVictory = false;
+        }
 
         function stopTurnTimer() {
             if (turnTimerInterval) {
@@ -1661,6 +2264,7 @@
                 turnTimerInterval = null;
             }
             document.getElementById('turnTimerDisplay').style.display = 'none';
+            turnTimerKey = null;
         }
 
         function getLocalPlayerNumber() {
@@ -1679,8 +2283,15 @@
         }
 
         function startTurnTimer() {
+            if (awaitingBattleSyncRevision !== null || isProcessing || GameState.phase !== 'battle' ||
+                (GameState.mode !== 'online' && !window.isDisguisedBot())) {
+                stopTurnTimer();
+                return;
+            }
+            const nextTimerKey = `${battleRevision}:${GameState.turnCount}:${GameState.currentPlayer}`;
+            if (turnTimerInterval && turnTimerKey === nextTimerKey) return;
             stopTurnTimer();
-            if (GameState.mode !== 'online' && !window.isDisguisedBot()) return;
+            turnTimerKey = nextTimerKey;
 
             turnEndTime = Date.now() + 60000;
             document.getElementById('turnTimerDisplay').style.display = 'inline';
@@ -1926,6 +2537,9 @@
             }
             
             // Start or refresh turn timer
+            if (awaitingBattleSyncRevision !== null) {
+                document.querySelectorAll('.action-btn:not(.view-skill-btn)').forEach(btn => { btn.disabled = true; });
+            }
             startTurnTimer();
         }
 
@@ -2246,17 +2860,22 @@
 
         async function doAction(type, skillIndex = null, isRemote = false) {
             if (isProcessing) return;
-            isProcessing = true;
-
+            let sentOnlineAction = false;
             if (!isRemote && GameState.mode === 'online') {
-                NetManager.sendAction({
+                if (awaitingBattleSyncRevision !== null || GameState.phase !== 'battle' ||
+                    GameState.currentPlayer !== getLocalPlayerNumber()) return;
+                sentOnlineAction = NetManager.sendAction({
                     type: 'do_action',
                     actionType: type,
                     skillIdx: skillIndex,
                     actor: getLocalPlayerNumber(),
-                    turnCount: GameState.turnCount
+                    turnCount: GameState.turnCount,
+                    revision: battleRevision + 1
                 });
+                if (!sentOnlineAction) { NetManager.onDisconnected?.(); return; }
             }
+            isProcessing = true;
+            if (isRemote) window.replayingRemoteBattleAction = true;
 
             // Disable buttons visually
             document.querySelectorAll('.action-btn').forEach(btn => btn.disabled = true);
@@ -2310,9 +2929,10 @@
 
                                         document.getElementById('networkWaitingOverlay').classList.remove('hidden');
                                         document.getElementById('networkWaitingOverlay').classList.add('active');
-                                        await new Promise(resolve => window.resolveRemoteReplacement = resolve);
+                                        await window.waitForRemoteReplacement(p);
                                         document.getElementById('networkWaitingOverlay').classList.add('hidden');
                                         document.getElementById('networkWaitingOverlay').classList.remove('active');
+                                        if (!GameState[p].battleCard && receivedBattleSyncRevision > battleRevision) return;
                                     }
                                 } else {
                                     if (p === 'player2' && window.isDisguisedBot()) {
@@ -2338,7 +2958,12 @@
                 // Check win
                 if (GameState.checkWin()) {
                     if (GameState.mode === 'tutorial') TutorialSystem.onBattleFinished();
-                    await Animations.victory(GameState.winner === 1 ? '玩家1' : '玩家2');
+                    if (isRemote) {
+                        awaitingAuthoritativeVictory = true;
+                    } else {
+                        if (sentOnlineAction) { sendResolvedBattleState(); sentOnlineAction = false; }
+                        await Animations.victory(GameState.winner === 1 ? '玩家1' : '玩家2');
+                    }
                     return;
                 }
 
@@ -2346,6 +2971,14 @@
                 await GameState.endTurn();
                 updateUI();
                 updateBattleLog();
+                if (GameState.phase === 'game_over') {
+                    if (isRemote) awaitingAuthoritativeVictory = true;
+                    else {
+                        if (sentOnlineAction) { sendResolvedBattleState(); sentOnlineAction = false; }
+                        await Animations.victory(GameState.winner === 1 ? '玩家1' : '玩家2');
+                    }
+                    return;
+                }
 
                 // Trigger AI if it's Player 2's turn in story mode or PvE
                 if ((GameState.mode === 'tutorial' || GameState.mode === 'story' || GameState.type === 'pve') && GameState.currentPlayer === 2) {
@@ -2356,6 +2989,8 @@
 
             } finally {
                 isProcessing = false;
+                if (isRemote) window.replayingRemoteBattleAction = false;
+                if (sentOnlineAction) sendResolvedBattleState();
                 // Buttons will be re-enabled by updateUI based on turn state
                 updateUI();
             }
@@ -2569,11 +3204,11 @@
                         document.getElementById('networkWaitingTitle').textContent = '等待對手...';
                         document.getElementById('networkWaitingText').textContent = '對手正在選擇替補角色';
 
-                        window.resolveRemoteReplacement = () => {
+                        window.waitForRemoteReplacement(playerKey).then(() => {
                             overlay.classList.remove('active');
                             overlay.classList.add('hidden');
                             resolve();
-                        };
+                        });
                         return;
                     }
                 }
@@ -2595,7 +3230,12 @@
                         stopChoiceTimer('replacement');
                         optionsDiv.querySelectorAll('.select-card').forEach(option => { option.onclick = null; });
                         if (GameState.mode === 'online') {
-                            NetManager.sendAction({ type: 'replace_death', skillIdx: idx });
+                            lastLocalReplacement = { type: 'replace_death', skillIdx: idx, revision: battleRevision + 1,
+                                replacementId: `${battleRevision + 1}:${++localReplacementSequence}` };
+                            if (!NetManager.sendAction(lastLocalReplacement)) {
+                                NetManager.onDisconnected?.();
+                                return;
+                            }
                         }
 
                         // Perform the swap (remove from standby, set as battle)
@@ -2643,13 +3283,17 @@
                     if (typeof TutorialSystem !== 'undefined' && TutorialSystem.isActive) {
                         TutorialSystem.onActionCompleted('click_retreat_option', idx);
                     }
+                    let sentOnlineRetreat = false;
                     if (GameState.mode === 'online') {
-                        NetManager.sendAction({
+                        if (awaitingBattleSyncRevision !== null || GameState.currentPlayer !== getLocalPlayerNumber()) return;
+                        sentOnlineRetreat = NetManager.sendAction({
                             type: 'retreat',
                             skillIdx: idx,
                             actor: getLocalPlayerNumber(),
-                            turnCount: GameState.turnCount
+                            turnCount: GameState.turnCount,
+                            revision: battleRevision + 1
                         });
+                        if (!sentOnlineRetreat) { NetManager.onDisconnected?.(); return; }
                     }
 
                     closeRetreatModal();
@@ -2661,7 +3305,15 @@
                         updateBattleLog();
                         await GameState.endTurn();
                         updateUI();
-                    } finally { isProcessing = false; }
+                        if (GameState.phase === 'game_over' && GameState.mode === 'online') {
+                            sendResolvedBattleState();
+                            sentOnlineRetreat = false;
+                            await Animations.victory(GameState.winner === 1 ? '玩家1' : '玩家2');
+                        }
+                    } finally {
+                        isProcessing = false;
+                        if (sentOnlineRetreat) sendResolvedBattleState();
+                    }
 
                     // Trigger AI if it's Player 2's turn in story mode or PvE
                     if ((GameState.mode === 'tutorial' || GameState.mode === 'story' || GameState.type === 'pve') && GameState.currentPlayer === 2) {
@@ -2906,7 +3558,7 @@
                             <button id="invite-btn-${f.uid}" class="btn btn-sm btn-gold" onclick="inviteFromLobby('${f.uid}','${escHtml(f.displayName)}','${roomCode}')" style="flex-shrink:0;">邀請</button>
                         </div>`).join('');
                 }
-                section.classList.remove('hidden');
+                if (localStorage.getItem('friendRoom') !== 'true') section.classList.remove('hidden');
 
                 if (typeof FriendsManager.listenForFriendStatus === 'function' && friends && friends.length > 0) {
                     if (window.lobbyFriendStatusUnsubscribe) window.lobbyFriendStatusUnsubscribe();
@@ -2944,7 +3596,7 @@
                 }
             } catch (e) {
                 list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;">無法載入好友</div>';
-                section.classList.remove('hidden');
+                if (localStorage.getItem('friendRoom') !== 'true') section.classList.remove('hidden');
             }
         }
 

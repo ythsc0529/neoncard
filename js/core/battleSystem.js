@@ -1092,7 +1092,7 @@ const BattleSystem = {
                                 if (window.earlyRemoteMahjongChoice) {
                                     chosenMahjong = mahjongChars.find(c => c.id === window.earlyRemoteMahjongChoice);
                                     window.earlyRemoteMahjongChoice = null;
-                                } else {
+                                } else if (!window.hasReceivedBattleSyncForCurrentAction?.()) {
                                     chosenMahjong = await new Promise(resolve => {
                                         window.resolveRemoteMahjongChoice = (charId) => {
                                             const char = mahjongChars.find(c => c.id === charId);
