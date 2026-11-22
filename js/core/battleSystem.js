@@ -721,8 +721,10 @@ const BattleSystem = {
                     if (await Animations.probabilityRoll(chance, '技能命中判定')) {
                         await this.applyDamage(attacker, defender, effect.damage);
                         await GameState.processPassive(attacker, 'on_skill_success', { skillName: skill.name });
+                        if (attacker.name === '庫裡面' && skill.name === '三分球') await window.SignatureMotion?.event('v10Curry', { result: `命中！${effect.damage} 傷害` });
                     } else {
                         GameState.addLog('技能未命中！', 'status');
+                        if (attacker.name === '庫裡面' && skill.name === '三分球') await window.SignatureMotion?.event('v10Curry', { result: '未命中・球彈框而出' });
                     }
                     break;
                 case 'dice_damage': {
@@ -881,10 +883,12 @@ const BattleSystem = {
                             await GameState.processPassive(attacker, 'on_resource', { resource: 'oranges', count: attacker.resources.oranges });
                         }
                         GameState.addLog('效果觸發成功！', 'skill');
+                        if (attacker.name === '豬自清') await window.SignatureMotion?.event('v10Orange', { result: '吃到橘子！', bonus: 'HP 上限 +50・ATK +15' });
                     } else if (effect.fail) {
                         if (effect.fail.atk) attacker.atk += effect.fail.atk;
                         if (effect.fail.hp) attacker.hp = Math.max(1, attacker.hp - effect.fail.hp);
                         GameState.addLog('效果判定失敗，僅獲得部分提升', 'status');
+                        if (attacker.name === '豬自清') await window.SignatureMotion?.event('v10Orange', { result: '橘子落空', bonus: `ATK +${effect.fail.atk || 0}` });
                     }
                     break;
                 case 'buff_next_attack':
@@ -947,6 +951,7 @@ const BattleSystem = {
                     break;
                 case 'draw_category': // 大吉-大吉領紅茶
                     const ownerP = GameState.currentPlayer === 1 ? 'player1' : 'player2';
+                    const teaStart = GameState[ownerP].standbyCards.length;
                     for (let n = 0; n < effect.count; n++) {
                         const tgtChar = getRandomFromCategory(effect.category);
                         if (tgtChar) {
@@ -955,6 +960,7 @@ const BattleSystem = {
                             GameState.addLog(`抽到了 ${instance.name}`, 'skill');
                         }
                     }
+                    if (attacker.name === '大吉') await window.SignatureMotion?.event('v10TeaDraw', { name: GameState[ownerP].standbyCards.slice(teaStart).map(card => card.name).join('・') || '未抽到茶牌' });
                     if (window.Animations && window.Animations.drawCards) {
                         const lastCards = GameState[ownerP].standbyCards.slice(-effect.count);
                         window.Animations.drawCards(lastCards);
@@ -1025,7 +1031,10 @@ const BattleSystem = {
                     }
                     if (drawnItems.length > 0) {
                         GameState.addLog(`抽到 ${drawnItems.map(c => c.name).join(', ')}`, 'skill');
+                        if (attacker.name === '周瑜' && skill.name === '妙計') await window.SignatureMotion?.event('v10ZhouDraw', { name: drawnItems[0].name });
                         await Animations.drawCards(drawnItems);
+                    } else if (attacker.name === '周瑜' && skill.name === '妙計') {
+                        await window.SignatureMotion?.event('v10ZhouDraw', { name: '未抽到牌' });
                     }
                     break;
                 case 'summon':
@@ -1147,8 +1156,10 @@ const BattleSystem = {
                         const stolen = targetOpp.standbyCards.splice(idx, 1)[0];
                         GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', stolen);
                         GameState.addLog(`偷取了 ${stolen.name}！`, 'skill');
+                        if (attacker.name === '小偷') await window.SignatureMotion?.event('v10Steal', { name: stolen.name });
                     } else {
                         GameState.addLog('對手備戰區空空如也', 'status');
+                        if (attacker.name === '小偷') await window.SignatureMotion?.event('v10Steal', { name: '空手而回' });
                     }
                     break;
                 case 'copy_skill':
@@ -1241,9 +1252,11 @@ const BattleSystem = {
                 case 'damage_or_self_damage': // 怕瘦團-請記得揍我一拳, 李白-喝酒
                     if (await Animations.probabilityRoll(effect.chance, '技能判定')) {
                         await this.applyDamage(attacker, defender, effect.damage);
+                        if (attacker.name === '李白') await window.SignatureMotion?.event('v10LiDrink', { result: `命中！${effect.damage} 傷害` });
                     } else {
                         attacker.hp -= effect.self_damage;
                         GameState.addLog(`${attacker.name} 失手了，對自己造成 ${effect.self_damage} 傷害`, 'damage');
+                        if (attacker.name === '李白') await window.SignatureMotion?.event('v10LiDrink', { result: `失手！自身 -${effect.self_damage} HP` });
                     }
                     break;
 
@@ -1320,6 +1333,7 @@ const BattleSystem = {
                     }
                     // Check evolution
                     if (attacker.resources.crit_rate >= 55 && attacker.name === '拳') {
+                        await window.SignatureMotion?.event('v10FistPassive', { rate: attacker.resources.crit_rate });
                         await this.evolveCharacter(attacker, '拳王');
                     }
                     break;
@@ -1336,6 +1350,7 @@ const BattleSystem = {
                     }
                     // Check evolution
                     if (attacker.resources.crit_rate >= 55 && attacker.name === '拳') {
+                        await window.SignatureMotion?.event('v10FistPassive', { rate: attacker.resources.crit_rate });
                         await this.evolveCharacter(attacker, '拳王');
                     }
                     break;
@@ -2070,9 +2085,11 @@ const BattleSystem = {
                     const oppObj = GameState.getOpponent();
                     if (oppObj.standbyCards.length > 0) {
                         const randEnemy = oppObj.standbyCards[Math.floor(window.GameRandom() * oppObj.standbyCards.length)];
+                        if (attacker.name === '變身茄子') await window.SignatureMotion?.event('v10Eggplant', { name: randEnemy.name });
                         await this.evolveCharacter(attacker, randEnemy.name);
                     } else {
                         GameState.addLog('敵方備戰區沒有角色可以複製！', 'status');
+                        if (attacker.name === '變身茄子') await window.SignatureMotion?.event('v10Eggplant', { name: '變身失敗・無目標' });
                     }
                     break;
                 case 'damage_multi':

@@ -543,6 +543,12 @@ const Animations = {
 
     // Character-specific manga panels. The result stays visible before play resumes.
     async characterMoment(kind, details = {}) {
+        if (kind === 'replace' && window.SignatureMotion?.scenes?.momentReplace) {
+            return window.SignatureMotion.preview('momentReplace', details);
+        }
+        if (kind === 'sleep' && details.awake && window.SignatureMotion?.scenes?.momentSleepWake) {
+            return window.SignatureMotion.preview('momentSleepWake', details);
+        }
         if (kind === 'replace') return this.fateRewriteMoment(details);
         if (kind === 'sleep' || kind === 'copy') return this.redesignedMoment(kind, details);
         const scenes = {

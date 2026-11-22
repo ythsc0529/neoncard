@@ -301,6 +301,7 @@ const GameState = {
                 card.reviveCount = (card.reviveCount || 0) + 1;
                 const chanceMsg = decay > 0 ? ` (成功機率: ${chance}%)` : '';
                 this.addLog(`${card.name} 觸發被動 [${card.passive.name}] 復活了！${chanceMsg}`, 'status');
+                if (card.name === '鳳凰') await window.SignatureMotion?.event('v10PhoenixRise', { result: '浴火重生・復活成功！', hp: card.hp });
                 await Animations.reviveEffect(card.name, card.hp);
 
                 if (effect.action === 'draw_revive_limited') {
@@ -318,6 +319,7 @@ const GameState = {
                 }
                 return true;
             }
+            if (card.name === '鳳凰') await window.SignatureMotion?.event('v10PhoenixRise', { result: '火種熄滅・復活失敗' });
         }
         return false;
     },
@@ -669,6 +671,7 @@ const GameState = {
                             card.atk += (effect.atk || 0);
                             card.resources[countKey] = 0;
                             this.addLog(`${card.name} 被動 [${card.passive.name}] 觸發！效果大幅提升`, 'skill');
+                            if (card.name === '李白') await window.SignatureMotion?.event('v10LiPassive', { name: card.name });
                         }
                     }
                 } else {
@@ -710,6 +713,7 @@ const GameState = {
                     card.resources.has_nuke = true;
                     this.addLog(`${card.name} 獲得原子彈！`, 'skill');
                 }
+                if (trigger === 'on_turn_start' && card.name === '奧本海默') await window.SignatureMotion?.event('v10OppenPlan', { plan: card.resources.plan });
                 break;
             // conditional_stats handled below (de-duplicated)
             case 'debuff_max_hp': // 暴擊騎士-詛咒
@@ -1065,6 +1069,10 @@ const GameState = {
                 if (trigger === 'passive') {
                     card.resources.dodge = effect.dodge;
                     card.resources.defense_stacks = effect.reduction;
+                    if (card.name === '周瑜' && !card.resources.v10ZhouPassiveShown) {
+                        card.resources.v10ZhouPassiveShown = true;
+                        await window.SignatureMotion?.event('v10ZhouPassive');
+                    }
                 }
                 break;
             case 'buff_atk_by_missing_hp':
@@ -1524,6 +1532,7 @@ const GameState = {
                     const dmg = effect.base + this.turnCount * (effect.mult || effect.turn_mult);
                     oppTurnCard.hp -= Math.floor(dmg);
                     this.addLog(`${card.name} 被動 [${card.passive.name}]：對 ${oppTurnCard.name} 造成 ${dmg} 傷害`, 'damage');
+                    if (card.name === '菸') await window.SignatureMotion?.event('v10Cigarette', { target: oppTurnCard.name, damage: dmg });
                 }
                 break;
 

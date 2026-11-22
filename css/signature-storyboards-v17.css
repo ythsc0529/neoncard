@@ -1,0 +1,57 @@
+/* The frames below are individual camera marks, not a reusable strip. V15's
+   distinct large-panel compositions remain the action shot for each scene. */
+.s17-stage .s17-shot{position:absolute;z-index:9;left:var(--x);top:var(--y);width:var(--w);height:var(--h);overflow:hidden;border:7px solid #18212b;background:var(--bg,#fff0c8);box-shadow:6px 7px 0 #18212b;clip-path:var(--cut,none);transform:translateY(-120vh) rotate(var(--turn,0deg));transition:transform .6s cubic-bezier(.13,1.3,.2,1),opacity .35s;opacity:0}
+.s17-stage .s17-shot::after{content:'';position:absolute;inset:0;background:radial-gradient(#15212a 1px,transparent 1.5px) 0 0/12px 12px;opacity:.13;pointer-events:none}
+.s17-stage .s17-shot b{position:absolute;z-index:10;top:0;left:0;max-width:100%;padding:3px 6px;border-right:4px solid #18212b;border-bottom:4px solid #18212b;background:#fff8e7;color:#18212b;font-size:clamp(11px,2.5vw,17px);line-height:1.15;white-space:nowrap}
+.s17-stage .s17-shot .s14-art{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;transform:none!important;filter:none!important}
+.s17-stage .s17-entry .s14-prep,.s17-stage .s17-entry .s14-action,.s17-stage .s17-entry .s14-proof,.s17-stage .s17-prep .s14-action,.s17-stage .s17-prep .s14-proof{opacity:0!important;animation:none!important}
+.s17-stage .s17-prep .s14-entry{opacity:.24!important;filter:grayscale(1)}
+.phase-1 .s17-stage .s17-entry,.phase-1 .s17-stage .s17-prep{transform:rotate(var(--turn,0deg));opacity:1}
+.phase-1 .s17-stage .s17-prep{transition-delay:.38s}
+.phase-2 .s17-stage .s17-entry{transform:translate(-115vw,-20vh) rotate(-18deg);opacity:0}.phase-2 .s17-stage .s17-prep{transform:translate(115vw,-20vh) rotate(18deg);opacity:0}
+.s17-stage .s14-panel{z-index:4;opacity:.65;transition:transform .65s cubic-bezier(.15,1.2,.2,1),opacity .3s,filter .3s;filter:saturate(.7)}
+.phase-2 .s17-stage .s14-panel,.phase-3 .s17-stage .s14-panel{opacity:1;filter:none}
+.s17-stage .s14-header{z-index:14}.s17-stage .s14-result{z-index:17}.s17-stage .s14-impact-word{z-index:15}
+.s17-stage .s14-panel .s14-art{max-width:none}
+/* Crops follow where the drawing actually moves. Each composition places the
+   close-ups around its prop instead of across a fixed top row. */
+.s17-stage.s14-basketball .s17-entry{--x:2%;--y:17%;--w:35%;--h:28%;--turn:-7deg;--bg:#ffe8a7}.s17-stage.s14-basketball .s17-prep{--x:67%;--y:17%;--w:30%;--h:25%;--turn:8deg;--bg:#8cc6d4}
+.s17-stage.s14-heroShop .s17-entry{--x:2%;--y:30%;--w:31%;--h:37%;--turn:-3deg;--bg:#f3c67c}.s17-stage.s14-heroShop .s17-prep{--x:65%;--y:23%;--w:31%;--h:29%;--turn:5deg;--bg:#ffe7a8}
+.s17-stage.s14-heroShoes .s17-entry{--x:2%;--y:20%;--w:34%;--h:23%;--turn:-10deg;--bg:#eef3cf;--cut:polygon(0 0,100% 0,85% 100%,0 100%)}.s17-stage.s14-heroShoes .s17-prep{--x:62%;--y:46%;--w:36%;--h:25%;--turn:8deg;--bg:#f9d6a8}
+.s17-stage.s14-demonPeck .s17-entry{--x:3%;--y:18%;--w:37%;--h:33%;--turn:-5deg;--bg:#a16478}.s17-stage.s14-demonPeck .s17-prep{--x:62%;--y:48%;--w:35%;--h:28%;--turn:9deg;--bg:#cd7480}
+.s17-stage.s14-probabilityPassive .s17-entry{--x:2%;--y:20%;--w:33%;--h:28%;--turn:-8deg;--bg:#f7d06d}.s17-stage.s14-probabilityPassive .s17-prep{--x:63%;--y:17%;--w:34%;--h:38%;--turn:6deg;--bg:#f9e1a2;--cut:polygon(50% 0,100% 17%,100% 100%,0 100%,0 17%)}
+.s17-stage.s14-ordinary .s17-entry{--x:2%;--y:20%;--w:35%;--h:38%;--turn:-4deg;--bg:#df8071}.s17-stage.s14-ordinary .s17-prep{--x:63%;--y:41%;--w:32%;--h:27%;--turn:3deg;--bg:#dedbd0}
+.s17-stage.s14-soccerKick .s17-entry{--x:3%;--y:43%;--w:35%;--h:23%;--turn:-7deg;--bg:#fff0be}.s17-stage.s14-soccerKick .s17-prep{--x:65%;--y:16%;--w:32%;--h:37%;--turn:6deg;--bg:#c9e5a3}
+.s17-stage.s14-momentSleepWake .s17-entry{--x:3%;--y:19%;--w:40%;--h:31%;--turn:-5deg;--bg:#516687}.s17-stage.s14-momentSleepWake .s17-prep{--x:67%;--y:40%;--w:30%;--h:28%;--turn:7deg;--bg:#fae0a6}
+.s17-stage.s14-momentReplace .s17-entry{--x:2%;--y:23%;--w:36%;--h:41%;--turn:-5deg;--bg:#f4dec5}.s17-stage.s14-momentReplace .s17-prep{--x:62%;--y:23%;--w:36%;--h:41%;--turn:5deg;--bg:#dbc6e4}
+.s17-stage.s14-v10ZhouPassive .s17-entry{--x:2%;--y:18%;--w:34%;--h:36%;--turn:-4deg;--bg:#e8dbc1}.s17-stage.s14-v10ZhouPassive .s17-prep{--x:67%;--y:24%;--w:31%;--h:22%;--turn:7deg;--bg:#d2e5df}
+.s17-stage.s14-v10ZhouCall .s17-entry{--x:2%;--y:20%;--w:37%;--h:27%;--turn:-6deg;--bg:#eab37d}.s17-stage.s14-v10ZhouCall .s17-prep{--x:58%;--y:17%;--w:39%;--h:29%;--turn:4deg;--bg:#efd7a2}
+.s17-stage.s14-v10Royal .s17-entry{--x:3%;--y:33%;--w:28%;--h:36%;--turn:-5deg;--bg:#b16a5a}.s17-stage.s14-v10Royal .s17-prep{--x:70%;--y:19%;--w:27%;--h:36%;--turn:8deg;--bg:#f5d688}
+.s17-stage.s14-v10Snipe .s17-entry{--x:2%;--y:50%;--w:35%;--h:24%;--turn:-8deg;--bg:#d7c39e}.s17-stage.s14-v10Snipe .s17-prep{--x:62%;--y:17%;--w:35%;--h:37%;--turn:5deg;--bg:#c1d5c7;--cut:circle(49%)}
+.s17-stage.s14-v10ChefCook .s17-entry{--x:2%;--y:20%;--w:33%;--h:24%;--turn:-9deg;--bg:#f7d094}.s17-stage.s14-v10ChefCook .s17-prep{--x:65%;--y:48%;--w:32%;--h:31%;--turn:5deg;--bg:#f8e0ae}
+.s17-stage.s14-v10ChefServe .s17-entry{--x:2%;--y:18%;--w:39%;--h:33%;--turn:-6deg;--bg:#efbd83}.s17-stage.s14-v10ChefServe .s17-prep{--x:61%;--y:44%;--w:36%;--h:25%;--turn:7deg;--bg:#efd8b0}
+.s17-stage.s14-v10IceLast .s17-entry{--x:3%;--y:20%;--w:34%;--h:31%;--turn:-7deg;--bg:#eaf8f6}.s17-stage.s14-v10IceLast .s17-prep{--x:67%;--y:42%;--w:30%;--h:28%;--turn:8deg;--bg:#a7d8e7;--cut:polygon(50% 0,100% 100%,0 100%)}
+.s17-stage.s14-v10FistPassive .s17-entry{--x:3%;--y:23%;--w:37%;--h:33%;--turn:-5deg;--bg:#eec78e}.s17-stage.s14-v10FistPassive .s17-prep{--x:67%;--y:19%;--w:30%;--h:33%;--turn:8deg;--bg:#f9ddaa}
+.s17-stage.s14-v10GalileoFar .s17-entry{--x:2%;--y:17%;--w:35%;--h:30%;--turn:-6deg;--bg:#d7e6e9}.s17-stage.s14-v10GalileoFar .s17-prep{--x:64%;--y:47%;--w:33%;--h:29%;--turn:6deg;--bg:#c7dfe6;--cut:circle(49%)}
+.s17-stage.s14-v10SunStorm .s17-entry{--x:2%;--y:20%;--w:36%;--h:35%;--turn:-5deg;--bg:#f8c36d}.s17-stage.s14-v10SunStorm .s17-prep{--x:64%;--y:40%;--w:33%;--h:29%;--turn:6deg;--bg:#f0d5a5}
+.s17-stage.s14-v10SunFlare .s17-entry{--x:2%;--y:17%;--w:40%;--h:36%;--turn:-4deg;--bg:#efb86f;--cut:circle(49%)}.s17-stage.s14-v10SunFlare .s17-prep{--x:68%;--y:44%;--w:29%;--h:28%;--turn:8deg;--bg:#ffe6a8}
+.s17-stage.s14-v10Steal .s17-entry{--x:2%;--y:19%;--w:34%;--h:39%;--turn:-3deg;--bg:#c7bba0}.s17-stage.s14-v10Steal .s17-prep{--x:65%;--y:48%;--w:32%;--h:26%;--turn:6deg;--bg:#d9bf89}
+.s17-stage.s14-v10LiDrink .s17-entry{--x:2%;--y:18%;--w:33%;--h:37%;--turn:-8deg;--bg:#e9be86}.s17-stage.s14-v10LiDrink .s17-prep{--x:66%;--y:44%;--w:31%;--h:27%;--turn:7deg;--bg:#e9d4a7}
+.s17-stage.s14-v10LiPoem .s17-entry{--x:2%;--y:19%;--w:33%;--h:35%;--turn:-5deg;--bg:#f7efdc}.s17-stage.s14-v10LiPoem .s17-prep{--x:67%;--y:48%;--w:30%;--h:27%;--turn:8deg;--bg:#e8dfc2}
+.s17-stage.s14-v10OppenDeath .s17-entry{--x:2%;--y:18%;--w:39%;--h:27%;--turn:-5deg;--bg:#e1d7b9}.s17-stage.s14-v10OppenDeath .s17-prep{--x:60%;--y:19%;--w:37%;--h:31%;--turn:5deg;--bg:#b5c1af}
+.s17-stage.s14-v10Eggplant .s17-entry{--x:2%;--y:23%;--w:34%;--h:36%;--turn:-6deg;--bg:#d3aad9}.s17-stage.s14-v10Eggplant .s17-prep{--x:66%;--y:45%;--w:31%;--h:31%;--turn:7deg;--bg:#e5c7e6}
+.s17-stage.s14-v10LiReturn .s17-entry{--x:2%;--y:18%;--w:39%;--h:36%;--turn:-7deg;--bg:#d16d9d}.s17-stage.s14-v10LiReturn .s17-prep{--x:59%;--y:42%;--w:38%;--h:30%;--turn:7deg;--bg:#f5d7bd}
+.s17-stage.s14-machine .s17-entry{--x:2%;--y:17%;--w:41%;--h:32%;--turn:-6deg;--bg:#b9d0c1}.s17-stage.s14-machine .s17-prep{--x:59%;--y:18%;--w:38%;--h:30%;--turn:6deg;--bg:#ffe497}
+.s17-stage.s14-v10PhoenixFlame .s17-entry{--x:2%;--y:18%;--w:38%;--h:30%;--turn:-5deg;--bg:#f1ad78}.s17-stage.s14-v10PhoenixFlame .s17-prep{--x:62%;--y:43%;--w:36%;--h:29%;--turn:6deg;--bg:#ffe3a0}
+.s17-stage.s14-v10TeaDraw .s17-entry{--x:2%;--y:19%;--w:34%;--h:30%;--turn:-6deg;--bg:#dfbd85}.s17-stage.s14-v10TeaDraw .s17-prep{--x:62%;--y:18%;--w:35%;--h:31%;--turn:5deg;--bg:#f3dba1}
+/* The transformation reads as a song reference before the fantasy payoff. */
+.s17-stage.s14-v10LiReturn .s14-panel::after{content:'〈李白〉  要是能重來';display:block!important;position:absolute;z-index:8;left:3%;right:3%;top:38%;height:auto;padding:5px;border:5px solid #1b1e2b;background:#f8b9d4;color:#212237;font-size:clamp(17px,5vw,29px);text-align:center;transform:rotate(-5deg);opacity:0}.phase-1 .s17-stage.s14-v10LiReturn .s14-panel::after,.phase-2 .s17-stage.s14-v10LiReturn .s14-panel::after{opacity:1}.phase-3 .s17-stage.s14-v10LiReturn .s14-panel::after{opacity:0}
+/* A robot bursts across panel borders; visible ink gutters and hand-lettering. */
+.s17-stage.s14-machine .s14-panel{border:12px solid #1b2b33!important;box-shadow:11px 12px 0 #17252b!important}.s17-stage.s14-machine .s14-panel::after{content:'喀！喀！ 合體！';display:block!important;position:absolute;z-index:8;top:9%;left:1%;width:auto;height:auto;padding:4px 9px;border:6px solid #17252b;background:#ffdd65;color:#17252b;font-size:clamp(17px,4vw,30px);transform:rotate(-12deg);opacity:0}.phase-2 .s17-stage.s14-machine .s14-panel::after,.phase-3 .s17-stage.s14-machine .s14-panel::after{opacity:1}.s17-stage.s14-machine .s14-panel-noise{background:radial-gradient(#17252b 2px,transparent 2.5px) 0 0/10px 10px;opacity:.24}
+/* The feather shield has three inked layers, a crest and a distinct center gem. */
+.s17-stage.s14-v10PhoenixFlame .ph14-shield{filter:drop-shadow(0 0 19px #fff0a3) drop-shadow(5px 6px 0 #8f442e)}.s17-stage.s14-v10PhoenixFlame .ph14-shield path:first-child{fill:#c85139!important;stroke:#622f36!important;stroke-width:12!important}.s17-stage.s14-v10PhoenixFlame .ph14-shield path:nth-child(2){fill:#ffb85c!important;stroke:#f9dd91!important;stroke-width:10!important}.s17-stage.s14-v10PhoenixFlame .ph14-shield path:nth-child(3){fill:#fff0b7!important;stroke:#fff7db!important;stroke-width:7!important}
+/* Pour from the spout: tilt the kettle around its handle, move gently between
+   cups, then set it upright. The tea stream stays attached to the spout. */
+.s17-stage.s14-v10TeaDraw .td14-pot{transform-origin:233px 192px!important}.phase-2 .s17-stage.s14-v10TeaDraw .td14-pot{animation:s17-pour 1.8s ease-in-out both!important}.phase-3 .s17-stage.s14-v10TeaDraw .td14-pot{transform:translateX(-164px) rotate(0)!important}@keyframes s17-pour{0%{transform:rotate(0)}16%{transform:rotate(14deg)}30%{transform:rotate(14deg)}40%{transform:translateX(-82px) rotate(14deg)}58%{transform:translateX(-82px) rotate(14deg)}68%{transform:translateX(-164px) rotate(14deg)}84%{transform:translateX(-164px) rotate(14deg)}100%{transform:translateX(-164px) rotate(0)}}
+.s17-stage.s14-v10TeaDraw .td14-pot path:last-child{stroke-dasharray:90;stroke-dashoffset:90;opacity:0}.phase-2 .s17-stage.s14-v10TeaDraw .td14-pot path:last-child{animation:s17-tea-stream 1.8s linear both}@keyframes s17-tea-stream{0%,13%,100%{opacity:0;stroke-dashoffset:90}20%,33%,46%,57%,72%,83%{opacity:1;stroke-dashoffset:0}38%,65%,89%{opacity:0;stroke-dashoffset:90}}
+@media(max-width:500px){.s17-stage .s17-shot{border-width:5px;box-shadow:4px 5px 0 #18212b}.s17-stage .s17-shot b{font-size:11px;padding:2px 4px}.s17-stage.s14-machine .s14-panel{border-width:9px!important}}
