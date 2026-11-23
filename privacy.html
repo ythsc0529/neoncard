@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>隱私權政策 - 霓虹牌 (NeonCard)</title>
+    <script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('privacy-embedded');</script>
     <style>
         :root {
             --bg-color: #0b0f19;
@@ -101,6 +102,31 @@
         a:hover {
             text-decoration: underline;
         }
+        body[data-page="privacy"] .container p,
+        body[data-page="privacy"] .container ul,
+        body[data-page="privacy"] .container li {
+            color: #191919;
+        }
+        body[data-page="privacy"] .container a {
+            color: #006a75;
+            text-decoration: underline;
+        }
+        html.privacy-embedded body {
+            padding: 0;
+            background: #fffdf7 !important;
+        }
+        html.privacy-embedded body[data-page="privacy"] .container {
+            max-width: none;
+            padding: 20px 22px 30px;
+            border: 0;
+            box-shadow: none;
+            border-radius: 0;
+            margin: 0;
+        }
+        html.privacy-embedded #policyQuickLinks { display: none; }
+        @media (max-width: 480px) {
+            html.privacy-embedded body[data-page="privacy"] .container { padding: 16px 16px 24px; }
+        }
     </style>
     <link rel="stylesheet" href="css/comic-ui.css?v=ink2">
     <link rel="stylesheet" href="css/comic-motion.css?v=ink2">
@@ -109,63 +135,64 @@
 <body data-page="privacy">
     <div class="container">
         <h1>霓虹牌 (NeonCard) 隱私權政策</h1>
-        <div class="update-date">最後更新日期：2026 年 8 月 17 日</div>
+        <div class="update-date">最後更新日期：2026 年 11 月 23 日</div>
 
-        <p>歡迎遊玩「霓虹牌」（以下簡稱「本遊戲」或「我們」）。我們非常重視您的隱私權，並致力於保護您的個人資料。本隱私權政策旨在向您說明我們如何收集、使用、儲存、保護以及如何申請刪除您的資訊。</p>
-
-        <h2>一、我們收集的資料類型與用途</h2>
-        <p>當您使用本遊戲時，我們可能會收集並處理以下資訊：</p>
-        <ul>
-            <li><strong>帳號認證資訊（Google 登入）：</strong>當您透過 Google 帳號登入時，我們透過 Google Firebase Authentication 取得您的不重複使用者識別碼（User ID, UID）、電子郵件地址（用於帳號識別與資料綁定）與公開暱稱/頭像。</li>
-            <li><strong>遊戲進度與個人存檔：</strong>您的玩家等級、卡牌收藏、對戰戰績、天梯階級、成就、通行證進度、好友列表及商店虛擬物品持有紀錄，此資料安全儲存於 Google Cloud Firestore。</li>
-            <li><strong>多人連線對戰狀態：</strong>於即時連線對局期間，我們會透過 Firebase Realtime Database 暫存即時房間狀態、連線狀態與出牌操作，以完成對戰同步。</li>
-        </ul>
-
-        <h2>二、裝置權限使用說明</h2>
-        <div class="highlight-box">
-            <p><strong>1. 相機（Camera）權限：</strong></p>
-            <p>本遊戲申請相機權限之<strong>唯一目的係用於好友功能之「掃描好友 QR Code」以快速新增遊戲好友</strong>。</p>
-            <ul>
-                <li>我們<strong>不會</strong>拍攝、儲存、側錄或上傳任何照片、影片或相機畫面至伺服器。</li>
-                <li>畫面僅在開啟掃描功能時於本機端即時解析 QR Code 字串，辨識完成後立即關閉釋放相機資源。</li>
-                <li>您可自由選擇是否授予相機權限；若拒絕，您仍可手動輸入好友代碼進行新增。</li>
-            </ul>
-            <p style="margin-top: 10px;"><strong>2. 震動（Vibrate）與通知（Notification）權限：</strong></p>
-            <ul>
-                <li><strong>震動：</strong>用於戰鬥中受到傷害或特殊效果時提供觸覺回饋，可於遊戲內設定隨時關閉。</li>
-                <li><strong>通知：</strong>用於每日任務刷新提醒或遊戲重要公告。</li>
-            </ul>
+        <p>本政策適用於隨便你工作室提供的「霓虹牌」（NeonCard）網頁版與 Android 版。以下說明遊戲在登入、雲端存檔、玩家互動及連線對戰時如何處理資料，以及您可以如何提出查詢或刪除請求。</p>
+        <div class="highlight-box" id="policyQuickLinks">
+            <p><strong>快速查找：</strong><a href="#data">蒐集與用途</a>・<a href="#sharing">分享對象</a>・<a href="#permissions">裝置權限</a>・<a href="#deletion">刪除帳號與資料</a>・<a href="#contact">聯絡我們</a></p>
         </div>
 
-        <h2>三、第三方服務與技術</h2>
-        <p>本遊戲整合了以下第三方服務以提供穩定的遊戲運作：</p>
+        <h2 id="data">一、我們處理的資料與用途</h2>
         <ul>
-            <li><strong>Google Firebase / Google Play 服務：</strong>包含 Firebase Authentication、Cloud Firestore、Realtime Database 及 Play Integrity / App Check，用於身分驗證、雲端資料同步、防作弊與伺服器安全防護。相關資料處理遵循 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 隱私權政策</a>。</li>
+            <li><strong>登入與帳號：</strong>使用 Google 登入時，Firebase Authentication 會處理帳號識別碼（UID）、電子郵件、Google 帳號顯示名稱及頭像等登入資料。我們以 UID 識別遊戲帳號；遊戲中可另行設定暱稱、自我介紹及喜愛角色。</li>
+            <li><strong>雲端遊戲資料：</strong>Cloud Firestore 儲存玩家資料與進度，例如等級、經驗值、已取得角色、虛擬道具與遊戲幣、任務、成就與稱號、劇情進度、通行證、排名及對戰紀錄。用途是同步存檔、顯示玩家資料、進行排位與發放遊戲獎勵。</li>
+            <li><strong>好友與配對資料：</strong>Firebase Realtime Database 處理好友申請與關係、邀請、在線狀態、配對佇列，以及房間連線所需的識別碼與狀態。配對資料可能包含 UID、暱稱、排位分數、房間代碼及時間戳記。</li>
+            <li><strong>即時對戰與房間聊天：</strong>玩家連線時，PeerJS 協助建立即時連線，雙方會交換玩家名稱、對戰動作與狀態；好友房聊天室會將您送出的訊息傳給房內另一位玩家。聊天室訊息只顯示於當次房間畫面，遊戲目前沒有將聊天紀錄寫入雲端存檔。</li>
+            <li><strong>裝置與安全資訊：</strong>Firebase Authentication、App Check／Play Integrity 及網頁託管服務可能依服務運作需要處理 IP 位址、瀏覽器或裝置資訊、驗證權杖及完整性驗證資料，以維持登入、連線及防止濫用。</li>
+            <li><strong>本機資料：</strong>遊戲會在裝置的本機儲存空間保留設定、隱私政策同意版本、部分劇情進度及進行中對戰的暫存資料。部分進度會在登入後同步至雲端；清除瀏覽器資料或移除 App 可能刪除尚未同步的本機資料。</li>
         </ul>
 
-        <h2>四、資料安全與加密傳輸</h2>
-        <p>我們採用業界標準的加密通訊協定（HTTPS / TLS）進行所有網路資料傳輸，並透過 Firebase 雲端安全規則（Security Rules）與 App Check 嚴格限制存取權限，防止未經授權的存取、竄改或洩漏。</p>
-
-        <h2>五、帳號與個人資料刪除權利 (Account & Data Deletion)</h2>
-        <p>我們充分尊重使用者的資料自主權利：</p>
+        <h2 id="sharing">二、資料顯示、分享與服務供應商</h2>
+        <p>玩家暱稱、頭像、自我介紹、UID、喜愛角色、等級、排名、戰績及部分對戰紀錄可能顯示在玩家頁、好友清單、搜尋結果、排行榜或對手畫面。您在好友房送出的聊天內容會顯示給該房間的另一位玩家；請勿在暱稱、自我介紹或聊天內容中填入不想讓其他玩家看到的個人資訊。</p>
         <ul>
-            <li><strong>如何申請刪除：</strong>若您欲永久刪除遊戲帳號與所有關聯之存檔資料，請透過電子郵件寄信至 <a href="mailto:hsc0529.work@gmail.com">hsc0529.work@gmail.com</a>，主旨註明「【霓虹牌】申請刪除帳號與資料」，並提供您的遊戲暱稱或 Google 登入信箱。</li>
-            <li><strong>資料刪除範圍：</strong>收到申請並完成身分確認後，我們將於 7 個工作日內自 Firebase 伺服器中永久刪除您的 User ID、Email 記錄、Firestore 個人存檔（卡牌、戰績、好友等全部數據），且無法復原。</li>
+            <li><strong>Google／Firebase：</strong>提供 Google 登入、Authentication、Cloud Firestore、Realtime Database、App Check 與 Android Play Integrity；為提供上述功能而處理相關資料。請參閱 <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Firebase 隱私與安全說明</a>及 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google 隱私權政策</a>。</li>
+            <li><strong>PeerJS 連線服務：</strong>協助玩家建立即時連線，處理建立連線所需的識別資訊；對戰另一方會收到對戰期間傳送的內容。</li>
+            <li><strong>網站託管與資源供應商：</strong>Netlify 提供網站託管；網頁版使用 Google 字型及第三方腳本供應服務。您載入相關頁面時，這些服務可能收到一般網路請求資訊，例如 IP 位址與瀏覽器資訊。</li>
         </ul>
+        <p>我們不會將玩家個人資料出售給廣告商。除提供遊戲、處理您的請求或依法要求外，不會主動向其他對象提供帳號資料。</p>
 
-        <h2>六、兒童隱私保護 (Children's Privacy)</h2>
-        <p>本遊戲並非專門針對未滿 13 歲之兒童設計，我們不會在知情的情況下主動收集未滿 13 歲兒童的個人識別資訊。若法定監護人發現其子女在未經同意下提供了個人資訊，請聯絡我們，我們將迅速採取措施予以刪除。</p>
+        <h2 id="permissions">三、裝置權限</h2>
+        <div class="highlight-box">
+            <p><strong>相機：</strong>僅在您選擇掃描好友 QR Code 時使用。掃描畫面在裝置端解析成好友 UID；遊戲不會把相機畫面、照片或影片上傳至遊戲伺服器。拒絕相機權限後，仍可手動輸入好友 UID。</p>
+            <p><strong>通知：</strong>Android 版會請求通知權限，用於在裝置上顯示每日獎勵或任務提醒；您可透過系統設定關閉。</p>
+            <p><strong>震動：</strong>用於遊戲操作與戰鬥回饋，可在遊戲設定中關閉戰鬥震動。</p>
+        </div>
 
-        <h2>七、隱私權政策之修改</h2>
-        <p>我們可能會適時修訂本隱私權政策。重大變更將於本遊戲官方網站公告。建議您定期檢視以保障自身權益。</p>
+        <h2>四、保存期間與安全措施</h2>
+        <p>帳號及雲端遊戲資料原則上於帳號有效期間保存；好友、配對、房間及在線資料依功能需要更新或移除。聊天室內容不作為雲端聊天紀錄保存。本機資料保留至您清除裝置資料、移除 App，或由遊戲功能覆寫為止。</p>
+        <p>我們使用 HTTPS／TLS 傳輸資料，並使用 Firebase 的存取規則與 App Check 保護雲端服務。任何網路服務都無法保證絕對安全；如發現帳號或資料異常，請透過下方信箱聯絡我們。Google／Firebase 的服務可能在台灣以外處理資料，保存與備份時間亦可能受其服務機制影響。</p>
 
-        <h2>八、聯絡我們</h2>
-        <p>若您對本隱私權政策或個人資料處理有任何疑問、建議或帳號刪除請求，歡迎透過以下方式與開發團隊聯繫：</p>
+        <h2 id="deletion">五、查詢、更正與刪除帳號及資料</h2>
+        <div class="highlight-box">
+            <p><strong>在 App 內提出：</strong>開啟「遊戲設定」→「隱私權政策與刪除帳號」，即可查看本節並寄送申請信。移除 App 或無法登入時，也可直接使用本頁的電子郵件連結提出申請。</p>
+            <p><strong>申請方式：</strong>寄信至 <a href="mailto:hsc0529.work@gmail.com?subject=%E3%80%90%E9%9C%93%E8%99%B9%E7%89%8C%E3%80%91%E7%94%B3%E8%AB%8B%E5%88%AA%E9%99%A4%E5%B8%B3%E8%99%9F%E8%88%87%E8%B3%87%E6%96%99">hsc0529.work@gmail.com</a>，主旨寫「【霓虹牌】申請刪除帳號與資料」，並提供遊戲暱稱及可供核對的 Google 登入信箱。請勿寄送密碼或驗證碼。我們可能要求補充資訊，以確認您有權處理該帳號。</p>
+            <p><strong>處理範圍：</strong>確認身分後，我們會刪除可由我們管理的遊戲帳號、Firebase Authentication 登入帳號、Firestore 存檔，以及 Realtime Database 中與該帳號相關的好友、邀請、配對與在線資料。刪除後，帳號進度及虛擬物品無法恢復；其他玩家已看到或自行保存的內容不在我們可控制的刪除範圍內。</p>
+            <p><strong>處理時間與例外：</strong>我們會在完成身分確認後，原則上於 7 個工作日內處理線上資料並回覆。若因法律義務、安全或防詐需求需保存部分紀錄，會在回覆中說明資料類型與保存原因；服務供應商的備份資料可能依其備份週期較晚清除。</p>
+        </div>
+        <p>如需查詢或更正個人資料，也可寄信至同一信箱。您可在遊戲內修改暱稱及自我介紹；裝置上的本機資料可透過清除瀏覽器網站資料或 App 資料移除。</p>
+
+        <h2>六、兒童隱私</h2>
+        <p>本遊戲並非專為兒童設計。若家長或監護人認為兒童在未經適當同意下提供了個人資料，請聯絡我們提出查詢或刪除請求。</p>
+
+        <h2>七、政策更新</h2>
+        <p>遊戲功能或資料處理方式變更時，我們會更新本頁與「最後更新日期」；重大變更會在遊戲內或官方網站提供提示。請定期查閱最新版本。</p>
+
+        <h2 id="contact">八、聯絡我們</h2>
         <ul>
-            <li>開發團隊：霓虹牌開發團隊 (NeonCard Team)</li>
-            <li>電子郵件：<a href="mailto:hsc0529.work@gmail.com">hsc0529.work@gmail.com</a></li>
-            <li>官方網站：<a href="https://uptocard.netlify.app" target="_blank" rel="noopener">https://uptocard.netlify.app</a></li>
-            <li>隱私權政策網址：<a href="https://uptocard.netlify.app/privacy.html" target="_blank" rel="noopener">https://uptocard.netlify.app/privacy.html</a></li>
+            <li>遊戲與開發者：霓虹牌（NeonCard）／隨便你工作室</li>
+            <li>隱私聯絡信箱：<a href="mailto:hsc0529.work@gmail.com">hsc0529.work@gmail.com</a></li>
+            <li>官方網站：<a href="https://uptocard.netlify.app" target="_blank" rel="noopener noreferrer">uptocard.netlify.app</a></li>
+            <li>政策網址：<a href="https://uptocard.netlify.app/privacy.html" target="_blank" rel="noopener noreferrer">uptocard.netlify.app/privacy.html</a></li>
         </ul>
 
         <div class="footer">

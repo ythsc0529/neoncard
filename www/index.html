@@ -15,7 +15,7 @@
     
     <script>
         // ── 版本號：必須是此檔案最先執行的 script ──
-        window.APP_VERSION = "2.8.10";
+        window.APP_VERSION = "2.8.11";
 
         // ── Service Worker 更新管理 ──
         if ('serviceWorker' in navigator) {
@@ -1413,6 +1413,89 @@
             color: #333333;
             line-height: 1.4;
         }
+
+        /* Privacy consent is a full-page comic panel, with the actual policy as its scrollable page. */
+        #privacyModal { z-index: 6000; background: rgba(10, 10, 10, 0.82); }
+        #privacyModal .privacy-sheet {
+            width: min(720px, 100%);
+            max-width: 720px;
+            height: min(760px, calc(100dvh - 32px));
+            max-height: 92dvh;
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transform: rotate(-0.35deg);
+            background: #fffdf7;
+            border: 3px solid #191919;
+            box-shadow: 8px 8px 0 #191919;
+        }
+        #privacyModal .privacy-head {
+            position: relative;
+            padding: 20px 24px 16px;
+            text-align: left;
+            border-bottom: 3px solid #191919;
+            background: #f7ce46;
+            overflow: hidden;
+            flex: none;
+        }
+        #privacyModal .privacy-head::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(135deg, transparent 0 16px, #19191912 16px 18px);
+            pointer-events: none;
+        }
+        #privacyModal .privacy-head > * { position: relative; z-index: 1; }
+        #privacyModal .privacy-kicker {
+            display: inline-block;
+            background: #191919;
+            color: #fffdf7;
+            padding: 3px 9px;
+            font: 900 11px 'Space Grotesk', sans-serif;
+            letter-spacing: .14em;
+            margin-bottom: 9px;
+        }
+        #privacyModal .privacy-title {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            text-align: left;
+            text-transform: none;
+            color: #191919;
+            font-size: clamp(25px, 4.2vw, 36px);
+            line-height: 1.13;
+            font-weight: 900;
+            letter-spacing: -.04em;
+        }
+        #privacyModal .privacy-subtitle { margin: 8px 0 0; color: #191919; font-size: 13px; font-weight: 700; }
+        #privacyModal .privacy-frame-wrap { flex: 1; min-height: 0; padding: 14px 18px; background: #f3f0e7; }
+        #privacyModal .privacy-frame {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border: 2px solid #191919;
+            background: #fffdf7;
+        }
+        #privacyModal .privacy-actions { flex: none; padding: 13px 18px 18px; border-top: 3px solid #191919; background: #fffdf7; }
+        #privacyModal .privacy-read-status { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 900; color: #191919; margin-bottom: 10px; }
+        #privacyModal .privacy-read-status::before { content: ''; width: 11px; height: 11px; background: #e9472b; border: 2px solid #191919; transform: rotate(-9deg); }
+        #privacyModal .privacy-read-status.ready::before { background: #26744b; }
+        #privacyModal .privacy-action-row { display: flex; gap: 10px; }
+        #privacyModal .privacy-action-row .btn { flex: 1; padding: 10px 12px; white-space: normal; }
+        #privacyModal #privacyAgreeBtn { flex: 1.6; background: #e9472b; color: #fffdf7; }
+        #privacyModal #privacyAgreeBtn:disabled { background: #d8d3c9; color: #555; opacity: 1; box-shadow: none; }
+        @media (max-width: 520px) {
+            #privacyModal { padding: 10px; }
+            #privacyModal .privacy-sheet { height: calc(100dvh - 28px); max-height: calc(100dvh - 28px); transform: none; box-shadow: 5px 5px 0 #191919; }
+            #privacyModal .privacy-head { padding: 14px 15px 12px; }
+            #privacyModal .privacy-kicker { font-size: 9px; margin-bottom: 6px; }
+            #privacyModal .privacy-title { font-size: 25px; }
+            #privacyModal .privacy-subtitle { font-size: 11px; margin-top: 5px; }
+            #privacyModal .privacy-frame-wrap { padding: 9px; }
+            #privacyModal .privacy-actions { padding: 10px 10px 12px; }
+            #privacyModal .privacy-action-row .btn { font-size: 12px; min-height: 48px; padding: 8px; }
+        }
     </style>
     <link rel="stylesheet" href="css/comic-ui.css?v=ink3">
     <link rel="stylesheet" href="css/comic-motion.css?v=ink3">
@@ -1889,6 +1972,10 @@
                 </div>
             </div>
 
+            <div style="margin-top:18px;line-height:1.8;">
+                <a href="privacy.html#deletion" style="font-weight:800;">隱私權政策與刪除帳號</a>
+            </div>
+
             <div style="margin-top:22px;">
                 <button class="btn btn-primary" style="width:100%;" onclick="closeSettings()">完成</button>
             </div>
@@ -1946,26 +2033,21 @@
 
     <!-- ⑫ Privacy Policy Modal -->
     <div class="modal-overlay" id="privacyModal">
-        <div class="modal" style="max-width:580px;max-height:82vh;display:flex;flex-direction:column;">
-            <h2 style="text-align:center;margin-bottom:14px;font-size:1.3rem;">隨便你工作室 隱私權政策</h2>
-            <div class="privacy-content" id="privacyContent" onscroll="handlePrivacyScroll(this)" style="line-height:1.7;overflow-y:auto;padding-right:10px;font-size:0.9rem;color:#333333;">
-                <p style="margin-bottom:12px;font-weight:800;color:#0A0A0A;">最後更新日期：2026年5月1日</p>
-                <p style="margin-bottom:12px;">本隱私權政策旨在說明「隨便你工作室」（以下簡稱「本工作室」）如何處理您在使用「霓虹牌」電子遊戲時所產生的個人資訊。本工作室致力於保護使用者的隱私與遊戲數據安全。</p>
-                
-                <h3 style="font-weight:900;color:#0A0A0A;margin:12px 0 6px;">一、資訊蒐集之類別</h3>
-                <p style="margin-bottom:12px;">1. 帳戶識別資訊：第三方帳號（Google）登入識別碼、顯示名稱及公開個人圖片。<br>
-                2. 遊戲數據資訊：等級、卡牌收藏狀態、勝負紀錄、成就解鎖。<br>
-                3. 設備與技術資訊：設備型號、作業系統版本、網路連線狀態。</p>
-
-                <h3 style="font-weight:900;color:#0A0A0A;margin:12px 0 6px;">二、資訊使用之目的</h3>
-                <p style="margin-bottom:12px;">用於維持帳號資料同步、進行排位配對、防範違規作弊行為及優化遊戲體驗。</p>
-
-                <hr style="border:1px dashed #0A0A0A;margin:16px 0;">
-                <p style="text-align:center;color:#666666;font-size:0.82rem;font-weight:700;">點擊「同意」即表示您已充分閱讀並同意遵守隱私權政策之所有內容。</p>
+        <div class="modal privacy-sheet" role="dialog" aria-modal="true" aria-labelledby="privacyDialogTitle" aria-describedby="privacyDialogSubtitle">
+            <div class="privacy-head">
+                <span class="privacy-kicker" id="privacyIssueLabel">NEON CARD / PRIVACY ISSUE</span>
+                <h2 class="privacy-title" id="privacyDialogTitle">隱私權政策更新！</h2>
+                <p class="privacy-subtitle" id="privacyDialogSubtitle">請閱讀完整政策，捲到最後才能繼續遊戲。</p>
             </div>
-            <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;">
-                <button class="btn" style="flex:1;" onclick="handlePrivacyDisagree()">不同意並退出</button>
-                <button id="privacyAgreeBtn" class="btn btn-primary" style="flex:2;" onclick="handlePrivacyAgree()" disabled>同意並開始</button>
+            <div class="privacy-frame-wrap">
+                <iframe class="privacy-frame" id="privacyPolicyFrame" title="霓虹牌完整隱私權政策" data-src="privacy.html?embed=1" onload="handlePrivacyFrameLoad()"></iframe>
+            </div>
+            <div class="privacy-actions">
+                <div class="privacy-read-status" id="privacyReadStatus" role="status" aria-live="polite">正在載入完整隱私權政策…</div>
+                <div class="privacy-action-row">
+                    <button class="btn" type="button" onclick="handlePrivacyDisagree()">不同意並退出</button>
+                    <button id="privacyAgreeBtn" class="btn btn-primary" type="button" onclick="handlePrivacyAgree()" disabled>閱讀後同意並開始</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1986,7 +2068,8 @@
         let gameInviteUnsubscribe = null;
         let friendRequestUnsubscribe = null;
         let isAppStarted = false;
-        const PRIVACY_POLICY_VERSION = "2026-05-01";
+        const PRIVACY_POLICY_VERSION = "2026-11-23-r2";
+        let privacyReadComplete = false;
 
         // ── App Init ──────────────────────────────────────────────────
         async function startAppAfterLoading() {
@@ -2000,13 +2083,7 @@
                     preloader.classList.add('hidden');
                     setTimeout(() => { preloader.style.display = 'none'; }, 450);
                 }
-                document.getElementById('privacyModal').classList.add('active');
-                setTimeout(() => {
-                    const el = document.getElementById('privacyContent');
-                    if (el && el.scrollHeight <= el.clientHeight) {
-                        document.getElementById('privacyAgreeBtn').disabled = false;
-                    }
-                }, 500);
+                showPrivacyNotice(agreedVersion);
                 return;
             }
 
@@ -2121,14 +2198,56 @@
         }
 
         // ── Privacy Policy Handlers ──────────────────────────────────
-        function handlePrivacyScroll(el) {
-            const isBottom = el.scrollHeight - el.scrollTop <= el.clientHeight + 20;
+        function showPrivacyNotice(agreedVersion) {
+            privacyReadComplete = false;
+            const modal = document.getElementById('privacyModal');
+            const frame = document.getElementById('privacyPolicyFrame');
+            const isUpdate = Boolean(agreedVersion);
+            document.getElementById('privacyIssueLabel').textContent = isUpdate
+                ? 'NEON CARD / POLICY UPDATE' : 'NEON CARD / FIRST ENTRY';
+            document.getElementById('privacyDialogTitle').textContent = isUpdate
+                ? '隱私權政策更新！' : '歡迎加入，請先閱讀政策！';
+            document.getElementById('privacyReadStatus').textContent = '正在載入完整隱私權政策…';
+            document.getElementById('privacyReadStatus').classList.remove('ready');
+            document.getElementById('privacyAgreeBtn').disabled = true;
+            modal.classList.add('active');
+            if (!frame.getAttribute('src')) frame.src = frame.dataset.src;
+        }
+
+        function handlePrivacyFrameLoad() {
+            const frame = document.getElementById('privacyPolicyFrame');
+            try {
+                const doc = frame.contentDocument;
+                if (!doc || !frame.contentWindow.location.pathname.endsWith('/privacy.html')) return;
+                if (!doc.querySelector('h1')) {
+                    document.getElementById('privacyReadStatus').textContent = '無法載入政策，請檢查網路後重新開啟遊戲。';
+                    return;
+                }
+                frame.contentWindow.addEventListener('scroll', handlePrivacyScroll, { passive: true });
+                document.getElementById('privacyReadStatus').textContent = '請向下閱讀完整政策，捲到文末後才能同意。';
+                handlePrivacyScroll();
+            } catch (error) {
+                document.getElementById('privacyReadStatus').textContent = '無法載入政策，請檢查網路後重新開啟遊戲。';
+            }
+        }
+
+        function handlePrivacyScroll() {
+            const frame = document.getElementById('privacyPolicyFrame');
+            const doc = frame.contentDocument;
+            if (!doc || !doc.querySelector('h1')) return;
+            const page = doc.scrollingElement || doc.documentElement;
+            const isBottom = page.scrollHeight - page.scrollTop <= page.clientHeight + 16;
             if (isBottom) {
+                privacyReadComplete = true;
                 document.getElementById('privacyAgreeBtn').disabled = false;
+                const status = document.getElementById('privacyReadStatus');
+                status.textContent = '已讀到政策文末，請選擇是否同意。';
+                status.classList.add('ready');
             }
         }
 
         function handlePrivacyAgree() {
+            if (!privacyReadComplete || document.getElementById('privacyAgreeBtn').disabled) return;
             localStorage.setItem('neoncard_privacy_version', PRIVACY_POLICY_VERSION);
             document.getElementById('privacyModal').classList.remove('active');
             startAppAfterLoading();
