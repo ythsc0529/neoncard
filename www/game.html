@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/styles.css?v=tutorial2">
-    <link rel="stylesheet" href="css/friend-battle.css?v=1">
+    <link rel="stylesheet" href="css/friend-battle.css?v=2">
     <script src="js/theme.js"></script>
     <script src="js/ui/musicManager.js?v=media1"></script>
     <style>
@@ -331,6 +331,7 @@
         .battle-profile-overlay iframe { width: 100%; flex: 1; min-height: 0; border: 0; background: #12131d; }
     </style>
     <link rel="stylesheet" href="css/battle-manga.css?v=2">
+    <link rel="stylesheet" href="css/battle-dialogue.css?v=1">
     <link rel="stylesheet" href="css/redesigned-signature-motion.css?v=2">
     <link rel="stylesheet" href="css/next-signatures.css?v=1">
     <link rel="stylesheet" href="css/signature-storyboards-v2.css?v=1">
@@ -429,8 +430,16 @@
                     <div><small>房主</small><strong id="friendHostName">玩家1</strong></div>
                     <div><small>好友</small><strong id="friendGuestName">等待加入…</strong><button id="friendKickBtn" class="btn hidden" onclick="kickFriendGuest()">踢出</button></div>
                 </div>
-                <label class="friend-lobby-label" for="friendModeSelect">對戰模式</label>
-                <select id="friendModeSelect" onchange="changeFriendSettings()">
+                <div class="friend-lobby-label">選擇對戰模式 <span>CHOOSE YOUR BATTLE</span></div>
+                <div id="friendModeButtons" class="friend-mode-grid" role="group" aria-label="對戰模式">
+                    <button type="button" class="friend-mode-card" data-mode="classic" onclick="selectFriendMode('classic')"><small>01 / CLASSIC</small><strong>標準對決</strong><span>7 張牌・完整戰局</span></button>
+                    <button type="button" class="friend-mode-card" data-mode="quick" onclick="selectFriendMode('quick')"><small>02 / QUICK</small><strong>閃電快打</strong><span>3 張牌・速戰速決</span></button>
+                    <button type="button" class="friend-mode-card" data-mode="fair" onclick="selectFriendMode('fair')"><small>03 / FAIR</small><strong>公平對決</strong><span>7 張牌・同稀有度</span></button>
+                    <button type="button" class="friend-mode-card" data-mode="frenzy" onclick="selectFriendMode('frenzy')"><small>04 / FRENZY</small><strong>狂暴亂鬥</strong><span>12 張牌・火力全開</span></button>
+                    <button type="button" class="friend-mode-card" data-mode="draft" onclick="selectFriendMode('draft')"><small>05 / DRAFT</small><strong>三選一</strong><span>雙方各選 7 次・秘密選牌</span></button>
+                    <button type="button" class="friend-mode-card" data-mode="super_draft" onclick="selectFriendMode('super_draft')"><small>06 / SUPER</small><strong>超級選卡</strong><span>雙方各選 4 次・秘密選牌</span></button>
+                </div>
+                <select id="friendModeSelect" class="hidden" aria-hidden="true" tabindex="-1">
                     <option value="classic">標準模式（7 張牌）</option>
                     <option value="quick">快速模式（3 張牌）</option>
                     <option value="fair">公平對決（7 張牌・同稀有度）</option>
@@ -438,7 +447,7 @@
                     <option value="draft">三選一對戰（各選 7 次）</option>
                     <option value="super_draft">超級選卡（各選 4 次・共 8 張）</option>
                 </select>
-                <label class="friend-lobby-check"><input id="friendAllUnlocked" type="checkbox" onchange="changeFriendSettings()"> 全角色解鎖（本場雙方牌庫）</label>
+                <label class="friend-lobby-check"><input id="friendAllUnlocked" type="checkbox" onchange="changeFriendSettings()"><span><strong>全角色解鎖</strong><small>本場雙方可使用完整角色牌庫</small></span></label>
                 <div id="friendReadyInfo" class="friend-ready-info">等待好友加入</div>
                 <button id="friendReadyBtn" class="btn hidden" onclick="toggleFriendReady()">按準備</button>
                 <button id="friendStartBtn" class="btn btn-gold hidden" onclick="startFriendMatch()" disabled>開始對戰</button>
@@ -607,8 +616,7 @@
                 回合 <span id="turnCount">0</span><span id="turnTimerDisplay" style="display:none; color:var(--neon-green); margin-left: 8px;">| ⏱ <span id="turnTimerSecs">60</span>s</span>
             </div>
 
-            <button class="btn btn-gold emoji-btn hidden" id="p1EmojiBtn" onclick="openEmojiMenu()"
-                style="margin-left: 10px; padding: 5px 10px; font-size: 0.9rem;">💬 表情</button>
+            <button class="btn btn-gold emoji-btn hidden" id="p1EmojiBtn" onclick="openEmojiMenu()">漫畫對白</button>
 
             <button class="btn btn-magenta surrender-btn hidden" id="surrenderBtn" onclick="surrenderBattle()"
                 style="margin-left: 10px; padding: 5px 10px; font-size: 0.9rem; background: #661111; color: #fff; border-color: #ff4444;">🏳 投降</button>
@@ -763,37 +771,23 @@
         </div>
     </div>
 
-    <!-- Emoji Picker Modal -->
+    <!-- Battle dialogue picker -->
     <div class="modal-overlay" id="emojiModal" onclick="this.classList.remove('active')">
-        <div class="modal glass" style="max-width: 400px; padding: 20px;" onclick="event.stopPropagation()">
-            <h3 style="margin-bottom: 15px; text-align: center; color: var(--neon-cyan);">發送表情</h3>
-            <div
-                style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; font-size: 2.5rem; text-align: center;">
-                <div style="cursor: pointer; transition: transform 0.2s;" onclick="sendEmoji('😀')"
-                    onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">😀
-                </div>
-                <div style="cursor: pointer; transition: transform 0.2s;" onclick="sendEmoji('🤡')"
-                    onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">🤡
-                </div>
-                <div style="cursor: pointer; transition: transform 0.2s;" onclick="sendEmoji('🥵')"
-                    onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">🥵
-                </div>
-                <div style="cursor: pointer; transition: transform 0.2s;" onclick="sendEmoji('🤝')"
-                    onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">🤝
-                </div>
-                <div style="cursor: pointer; transition: transform 0.2s;" onclick="sendEmoji('😎')"
-                    onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">😎
-                </div>
-                <div style="cursor: pointer; transition: transform 0.2s;" onclick="sendEmoji('🤔')"
-                    onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">🤔
-                </div>
-                <div style="cursor: pointer; transition: transform 0.2s;" onclick="sendEmoji('👎')"
-                    onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">👎
-                </div>
-                <div style="cursor: pointer; transition: transform 0.2s;" onclick="sendEmoji('🔥')"
-                    onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">🔥
-                </div>
+        <div class="modal battle-dialogue-modal" role="dialog" aria-modal="true" aria-labelledby="battleDialogueTitle" onclick="event.stopPropagation()">
+            <div class="battle-dialogue-masthead"><span>NEON CARD / BATTLE TALK</span><span>VOL. 01</span></div>
+            <h3 id="battleDialogueTitle">選一句對白！</h3>
+            <p>點選後會以漫畫對話框傳給對手</p>
+            <div class="battle-dialogue-grid">
+                <button type="button" class="battle-dialogue-choice" onclick="sendBattleDialogue('ready')"><small>01 / START</small><strong>來吧！</strong><span>準備開打</span></button>
+                <button type="button" class="battle-dialogue-choice" onclick="sendBattleDialogue('surprised')"><small>02 / SHOCK</small><strong>什麼！？</strong><span>意外反轉</span></button>
+                <button type="button" class="battle-dialogue-choice" onclick="sendBattleDialogue('heat')"><small>03 / HEAT</small><strong>熱血沸騰！</strong><span>氣勢拉滿</span></button>
+                <button type="button" class="battle-dialogue-choice" onclick="sendBattleDialogue('respect')"><small>04 / NICE</small><strong>漂亮一手！</strong><span>稱讚對手</span></button>
+                <button type="button" class="battle-dialogue-choice" onclick="sendBattleDialogue('confident')"><small>05 / COOL</small><strong>穩了！</strong><span>勝券在握</span></button>
+                <button type="button" class="battle-dialogue-choice" onclick="sendBattleDialogue('thinking')"><small>06 / THINK</small><strong>讓我想想…</strong><span>正在盤算</span></button>
+                <button type="button" class="battle-dialogue-choice" onclick="sendBattleDialogue('oops')"><small>07 / OOPS</small><strong>不妙！</strong><span>情勢緊張</span></button>
+                <button type="button" class="battle-dialogue-choice" onclick="sendBattleDialogue('fire')"><small>08 / POWER</small><strong>全力出擊！</strong><span>最後一搏</span></button>
             </div>
+            <button type="button" class="battle-dialogue-close" onclick="document.getElementById('emojiModal').classList.remove('active')">返回戰鬥</button>
         </div>
     </div>
 
@@ -933,6 +927,21 @@
             frenzy: '狂暴模式', draft: '三選一對戰', super_draft: '超級選卡模式'
         };
 
+        function syncFriendModeButtons() {
+            const mode = document.getElementById('friendModeSelect').value;
+            const locked = !NetManager.isHost;
+            document.querySelectorAll('#friendModeButtons button').forEach(button => {
+                button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+                button.disabled = locked;
+            });
+        }
+
+        function selectFriendMode(mode) {
+            if (!NetManager.isHost || !friendModeNames[mode]) return;
+            document.getElementById('friendModeSelect').value = mode;
+            changeFriendSettings();
+        }
+
         function showFriendLobby() {
             window.friendLobbyActive = true;
             document.querySelector('#networkWaitingOverlay > .modal').classList.add('friend-room-layout');
@@ -952,6 +961,7 @@
             document.getElementById('friendStartBtn').classList.toggle('hidden', role !== 'host');
             document.getElementById('friendStartBtn').disabled = role !== 'host' || !NetManager.connected || !friendGuestReady;
             document.getElementById('friendModeSelect').disabled = role !== 'host';
+            syncFriendModeButtons();
             document.getElementById('friendAllUnlocked').disabled = role !== 'host';
             document.getElementById('friendReadyInfo').textContent = !NetManager.connected ? '等待好友加入' :
                 role === 'host' ? (friendGuestReady ? '好友已準備，可以開始對戰' : '等待好友按準備') :
@@ -1079,7 +1089,8 @@
         function showFriendDraftWaiting() {
             clearFriendDraftClock();
             const mode = localStorage.getItem('onlineSubMode');
-            friendDraft = { mode, round: 0, offer: null, used: new Set(), decks: { player1: [], player2: [] } };
+            friendDraft = { mode, round: 0, offers: { player1: [], player2: [] },
+                picks: [], ready: { player1: false, player2: false }, revealRequested: false, finished: false };
             const overlay = document.getElementById('friendDraftOverlay');
             overlay.classList.remove('hidden');
             overlay.classList.add('active');
@@ -1092,33 +1103,41 @@
 
         function startFriendDraft() {
             showFriendDraftWaiting();
-            sendNextFriendDraftOffer();
+            const mode = friendDraft.mode;
+            const count = mode === 'super_draft' ? 4 : 7;
+            const used = new Set();
+            for (let round = 0; round < count; round++) {
+                for (const playerKey of ['player1', 'player2']) {
+                    const offer = makeFriendDraftOffer(mode, used);
+                    if (!offer) {
+                        document.getElementById('friendDraftStatus').textContent = '可用角色不足，無法開始選卡';
+                        return;
+                    }
+                    friendDraft.offers[playerKey].push(offer);
+                }
+            }
+            NetManager.sendAction({ type: 'draft_offers', mode, offers: friendDraft.offers.player2 });
+            renderFriendDraftOffer();
         }
 
-        function sendNextFriendDraftOffer() {
-            if (!NetManager.isHost || !friendDraft) return;
-            const total = friendDraft.mode === 'super_draft' ? 8 : 14;
-            if (friendDraft.round >= total) { completeFriendDraft(); return; }
-            const count = friendDraft.mode === 'super_draft' ? 2 : 3;
-            let available = getDrawableCharacters().filter(c => !friendDraft.used.has(String(c.id)));
-            if (friendDraft.mode === 'super_draft') {
+        function makeFriendDraftOffer(mode, used) {
+            let available = getDrawableCharacters().filter(card => !used.has(String(card.id)));
+            if (mode === 'super_draft') {
                 const grouped = Object.groupBy ? Object.groupBy(available, c => c.rarity) :
                     available.reduce((groups, card) => ((groups[card.rarity] ||= []).push(card), groups), {});
                 const valid = Object.values(grouped).filter(group => group.length >= 2);
-                if (!valid.length) return;
+                if (!valid.length) return null;
                 available = valid[Math.floor(Math.random() * valid.length)];
             }
+            if (available.length < (mode === 'super_draft' ? 2 : 3)) return null;
             const offer = [];
-            for (let i = 0; i < count; i++) {
+            for (let i = 0; i < (mode === 'super_draft' ? 2 : 3); i++) {
                 const index = Math.floor(Math.random() * available.length);
                 const card = available.splice(index, 1)[0];
                 offer.push(card.id);
-                friendDraft.used.add(String(card.id));
+                used.add(String(card.id));
             }
-            const packet = { type: 'draft_offer', round: friendDraft.round, mode: friendDraft.mode,
-                chooser: friendDraft.round % 2 === 0 ? 'player1' : 'player2', offer };
-            NetManager.sendAction(packet);
-            receiveFriendDraftOffer(packet);
+            return offer;
         }
 
         function clearFriendDraftClock() {
@@ -1130,93 +1149,142 @@
             if (clock) clock.hidden = true;
         }
 
-        function startFriendDraftClock(packet) {
+        function startFriendDraftClock(round) {
             clearFriendDraftClock();
             const clock = document.getElementById('friendDraftCountdown');
             const deadline = Date.now() + FRIEND_DRAFT_CHOICE_MS;
             const tick = () => {
-                if (!friendDraft?.offer || friendDraft.offer.round !== packet.round) return;
+                if (!friendDraft || friendDraft.round !== round || friendDraft.finished) return;
                 const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
                 clock.textContent = `選卡倒數 ${seconds} 秒・逾時自動選第一張`;
                 clock.classList.toggle('urgent', seconds <= 5);
-                if (seconds === 0 && !NetManager.isHost) {
-                    document.querySelectorAll('#friendDraftCards button').forEach(button => button.disabled = true);
-                    document.getElementById('friendDraftStatus').textContent = '時間到，等待房主同步選牌…';
-                }
             };
             clock.hidden = false;
             tick();
             friendDraftCountdownInterval = setInterval(tick, 250);
-            if (NetManager.isHost) {
-                friendDraftTimeout = setTimeout(() => {
-                    if (friendDraft?.offer?.round === packet.round) resolveFriendDraftPick(0, true);
-                }, FRIEND_DRAFT_CHOICE_MS);
-            }
+            friendDraftTimeout = setTimeout(() => {
+                if (friendDraft?.round === round) chooseFriendDraftCard(0, round, true);
+            }, FRIEND_DRAFT_CHOICE_MS);
         }
 
-        function receiveFriendDraftOffer(packet) {
+        function receiveFriendDraftOffers(packet) {
             if (!friendDraft) { (window.pendingFriendDraftActions ||= []).push(packet); return; }
-            if (packet.round !== friendDraft.round || !Array.isArray(packet.offer)) return;
-            friendDraft.offer = packet;
+            if (packet.mode !== friendDraft.mode || !validFriendDraftOffers(packet.offers, packet.mode)) return;
+            friendDraft.offers.player2 = packet.offers;
+            renderFriendDraftOffer();
+        }
+
+        function validFriendDraftOffers(offers, mode) {
+            const count = mode === 'super_draft' ? 4 : 7;
+            const size = mode === 'super_draft' ? 2 : 3;
+            return Array.isArray(offers) && offers.length === count && offers.every(offer =>
+                Array.isArray(offer) && offer.length === size &&
+                offer.every(id => !!CHARACTER_BY_ID[id]) && new Set(offer).size === size &&
+                (mode !== 'super_draft' || CHARACTER_BY_ID[offer[0]].rarity === CHARACTER_BY_ID[offer[1]].rarity));
+        }
+
+        function renderFriendDraftOffer() {
+            if (!friendDraft || friendDraft.finished) return;
             const localKey = NetManager.isHost ? 'player1' : 'player2';
-            const myTurn = packet.chooser === localKey;
-            const total = packet.mode === 'super_draft' ? 8 : 14;
-            document.getElementById('friendDraftProgress').textContent = `${friendDraft.lastAuto ? '上回合逾時，已自動選牌・' : ''}第 ${packet.round + 1} / ${total} 次選卡・你的牌 ${friendDraft.decks[localKey].length} 張`;
-            document.getElementById('friendDraftStatus').textContent = myTurn
-                ? (packet.mode === 'super_draft' ? '選一張給自己，另一張送給對手' : '從三張牌中選一張')
-                : '等待對手選卡…';
+            const offers = friendDraft.offers[localKey];
+            const total = friendDraft.mode === 'super_draft' ? 4 : 7;
             const container = document.getElementById('friendDraftCards');
             container.replaceChildren();
-            packet.offer.forEach((id, index) => {
+            document.getElementById('friendDraftProgress').textContent =
+                `已選 ${friendDraft.picks.length} / ${total} 組・對手選牌保持保密，雙方完成後揭曉`;
+            if (friendDraft.round >= total) {
+                document.getElementById('friendDraftStatus').textContent = '你已選完，等待對手完成選卡…';
+                clearFriendDraftClock();
+                return;
+            }
+            const offer = offers[friendDraft.round];
+            if (!offer) {
+                document.getElementById('friendDraftStatus').textContent = '等待房主發牌…';
+                return;
+            }
+            document.getElementById('friendDraftStatus').textContent = friendDraft.mode === 'super_draft'
+                ? '選一張給自己，另一張會在揭曉時進入對手牌組'
+                : '從三張牌中選一張，對手不會看到你的選擇';
+            offer.forEach((id, index) => {
                 const card = CHARACTER_BY_ID[id];
-                if (!card) return;
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = `select-card glass ${getRarityClass(card.rarity)}`;
                 button.innerHTML = renderCardInfo(card);
-                button.disabled = !myTurn;
-                button.onclick = () => chooseFriendDraftCard(index, packet.round);
+                button.onclick = () => chooseFriendDraftCard(index, friendDraft.round);
                 container.appendChild(button);
             });
-            startFriendDraftClock(packet);
+            startFriendDraftClock(friendDraft.round);
         }
 
-        function chooseFriendDraftCard(index, round) {
-            if (!friendDraft?.offer || round !== friendDraft.round || !Number.isInteger(index) || index < 0 || index >= friendDraft.offer.offer.length) return;
+        function chooseFriendDraftCard(index, round, automatic = false) {
+            if (!friendDraft || friendDraft.finished || round !== friendDraft.round || !Number.isInteger(index)) return;
             const localKey = NetManager.isHost ? 'player1' : 'player2';
-            if (friendDraft.offer.chooser !== localKey) return;
-            document.querySelectorAll('#friendDraftCards button').forEach(btn => btn.disabled = true);
-            document.getElementById('friendDraftStatus').textContent = '已選擇，正在同步…';
-            if (NetManager.isHost) resolveFriendDraftPick(index);
-            else NetManager.sendAction({ type: 'draft_pick', round: friendDraft.round, index });
-        }
-
-        function resolveFriendDraftPick(index, automatic = false) {
-            if (!NetManager.isHost || !friendDraft?.offer || !Number.isInteger(index) || index < 0 || index >= friendDraft.offer.offer.length) return;
-            const result = { type: 'draft_result', round: friendDraft.round, index, automatic };
-            applyFriendDraftResult(result);
-            NetManager.sendAction(result);
-            setTimeout(sendNextFriendDraftOffer, 100);
-        }
-
-        function applyFriendDraftResult(result) {
-            if (!friendDraft) { (window.pendingFriendDraftActions ||= []).push(result); return; }
-            const offer = friendDraft?.offer;
-            if (!offer || result.round !== friendDraft.round || !Number.isInteger(result.index)) return;
-            const chosen = CHARACTER_BY_ID[offer.offer[result.index]];
-            if (!chosen) return;
+            const offer = friendDraft.offers[localKey][round];
+            if (!offer || index < 0 || index >= offer.length) return;
             clearFriendDraftClock();
-            friendDraft.lastAuto = !!result.automatic;
-            friendDraft.decks[offer.chooser].push(chosen.name);
-            if (friendDraft.mode === 'super_draft') {
-                const other = offer.chooser === 'player1' ? 'player2' : 'player1';
-                friendDraft.decks[other].push(CHARACTER_BY_ID[offer.offer[1 - result.index]].name);
-            }
+            friendDraft.picks.push(index);
             friendDraft.round++;
-            friendDraft.offer = null;
-            document.getElementById('friendDraftCards').replaceChildren();
-            document.getElementById('friendDraftStatus').textContent = '下一輪選卡準備中…';
-            if (!NetManager.isHost && friendDraft.round >= (friendDraft.mode === 'super_draft' ? 8 : 14)) completeFriendDraft();
+            if (automatic) friendDraft.lastAuto = true;
+            if (friendDraft.round === friendDraft.offers[localKey].length) {
+                friendDraft.ready[localKey] = true;
+                if (NetManager.isHost) tryRevealFriendDraft();
+                else NetManager.sendAction({ type: 'draft_ready' });
+            }
+            renderFriendDraftOffer();
+        }
+
+        function tryRevealFriendDraft() {
+            if (!NetManager.isHost || !friendDraft || friendDraft.revealRequested ||
+                !friendDraft.ready.player1 || !friendDraft.ready.player2) return;
+            friendDraft.revealRequested = true;
+            document.getElementById('friendDraftStatus').textContent = '雙方已選完，正在揭曉牌組…';
+            NetManager.sendAction({ type: 'draft_reveal_request' });
+        }
+
+        function sendFriendDraftReveal() {
+            if (NetManager.isHost || !friendDraft?.ready.player2 || friendDraft.revealSent) return;
+            friendDraft.revealSent = true;
+            NetManager.sendAction({ type: 'draft_reveal', picks: friendDraft.picks.slice() });
+        }
+
+        function validFriendDraftPicks(picks, offers) {
+            return Array.isArray(picks) && picks.length === offers.length &&
+                picks.every((index, round) => Number.isInteger(index) && index >= 0 && index < offers[round].length);
+        }
+
+        function buildFriendDraftDecks(offers, picks, mode) {
+            const decks = { player1: [], player2: [] };
+            for (const playerKey of ['player1', 'player2']) {
+                const other = playerKey === 'player1' ? 'player2' : 'player1';
+                offers[playerKey].forEach((offer, round) => {
+                    const index = picks[playerKey][round];
+                    decks[playerKey].push(CHARACTER_BY_ID[offer[index]].name);
+                    if (mode === 'super_draft') decks[other].push(CHARACTER_BY_ID[offer[1 - index]].name);
+                });
+            }
+            return decks;
+        }
+
+        function finishHostFriendDraft(guestPicks) {
+            if (!NetManager.isHost || !friendDraft?.revealRequested ||
+                !validFriendDraftPicks(guestPicks, friendDraft.offers.player2)) return;
+            const picks = { player1: friendDraft.picks, player2: guestPicks };
+            friendDraft.decks = buildFriendDraftDecks(friendDraft.offers, picks, friendDraft.mode);
+            NetManager.sendAction({ type: 'draft_final', mode: friendDraft.mode,
+                offers: friendDraft.offers.player1, picks: friendDraft.picks });
+            completeFriendDraft();
+        }
+
+        function receiveFriendDraftFinal(packet) {
+            if (!friendDraft) { (window.pendingFriendDraftActions ||= []).push(packet); return; }
+            if (NetManager.isHost || !friendDraft.ready.player2 || packet.mode !== friendDraft.mode ||
+                !validFriendDraftOffers(packet.offers, packet.mode) ||
+                !validFriendDraftPicks(packet.picks, packet.offers)) return;
+            friendDraft.offers.player1 = packet.offers;
+            friendDraft.decks = buildFriendDraftDecks(friendDraft.offers,
+                { player1: packet.picks, player2: friendDraft.picks }, friendDraft.mode);
+            completeFriendDraft();
         }
 
         async function completeFriendDraft() {
@@ -1267,10 +1335,10 @@
                 document.getElementById('p1EmojiBtn').classList.remove('hidden');
                 document.getElementById('surrenderBtn').classList.remove('hidden');
 
-                // Expose emoji function to global Animations object
+                // Keep the existing network callback for clients on an older version.
                 window.Animations = window.Animations || {};
-                window.Animations.showEmoji = function (emoji, playerKey) {
-                    showEmojiAnimation(emoji, playerKey);
+                window.Animations.showEmoji = function (dialogueId, playerKey) {
+                    showBattleDialogue(dialogueId, playerKey);
                 };
             }
 
@@ -1316,6 +1384,7 @@
                 const overlay = document.getElementById('networkWaitingOverlay');
                 overlay.classList.remove('hidden');
                 overlay.classList.add('active');
+                if (friendRoom) showFriendLobby();
 
                 // Apply display names from Firebase/matchmaking
                 const myName = localStorage.getItem('onlineMyName');
@@ -1460,8 +1529,8 @@
                         if (friendRoom && (onlineSubMode === 'draft' || onlineSubMode === 'super_draft')) {
                             showFriendDraftWaiting();
                             for (const queued of (window.pendingFriendDraftActions || [])) {
-                                if (queued.type === 'draft_offer') receiveFriendDraftOffer(queued);
-                                else if (queued.type === 'draft_result') applyFriendDraftResult(queued);
+                                if (queued.type === 'draft_offers') receiveFriendDraftOffers(queued);
+                                else if (queued.type === 'draft_final') receiveFriendDraftFinal(queued);
                             }
                             window.pendingFriendDraftActions = [];
                             return;
@@ -1595,6 +1664,7 @@
                     try {
                         const roomId = await NetManager.initHost();
                         document.getElementById('networkRoomCode').textContent = roomId;
+                        if (friendRoom) initializeFriendLobby('host');
                         if (!isCompetitive) {
                             loadLobbyFriends(roomId);
                         }
@@ -1605,6 +1675,7 @@
                 } else if (role === 'join') {
                     // Joined Player is Player 2
                     const roomId = localStorage.getItem('roomId');
+                    if (friendRoom) initializeFriendLobby('join');
                     document.getElementById('networkWaitingTitle').textContent = '連線大廳';
                     
                     if (isCompetitive) {
@@ -1921,12 +1992,18 @@
                 location.href = 'index.html';
                 return;
             }
-            if (action.type === 'draft_offer') { receiveFriendDraftOffer(action); return; }
-            if (action.type === 'draft_pick' && NetManager.isHost && friendDraft?.offer?.chooser === 'player2' && action.round === friendDraft.round) {
-                resolveFriendDraftPick(action.index);
+            if (action.type === 'draft_offers') { receiveFriendDraftOffers(action); return; }
+            if (action.type === 'draft_ready' && NetManager.isHost && friendDraft && !friendDraft.finished) {
+                friendDraft.ready.player2 = true;
+                tryRevealFriendDraft();
                 return;
             }
-            if (action.type === 'draft_result' && !NetManager.isHost) { applyFriendDraftResult(action); return; }
+            if (action.type === 'draft_reveal_request' && !NetManager.isHost && friendDraft?.ready.player2) {
+                sendFriendDraftReveal();
+                return;
+            }
+            if (action.type === 'draft_reveal') { finishHostFriendDraft(action.picks); return; }
+            if (action.type === 'draft_final') { receiveFriendDraftFinal(action); return; }
 
             if (action.type === 'replace_death') {
                 if (Number.isSafeInteger(action.revision) && action.revision <= battleRevision) return;
@@ -3412,62 +3489,58 @@
             }
         };
 
-        // Emoji Features
+        // Battle dialogue
+        const battleDialogues = {
+            ready: { text: '來吧！', tag: '開戰宣言' },
+            surprised: { text: '什麼！？', tag: '急轉直下' },
+            heat: { text: '熱血沸騰！', tag: '氣勢爆發' },
+            respect: { text: '漂亮一手！', tag: '好球' },
+            confident: { text: '穩了！', tag: '勝負未定' },
+            thinking: { text: '讓我想想…', tag: '戰術思考' },
+            oops: { text: '不妙！', tag: '危機逼近' },
+            fire: { text: '全力出擊！', tag: '最終攻勢' }
+        };
+        const legacyBattleDialogues = {
+            '😀': 'ready', '🤡': 'surprised', '🥵': 'heat', '🤝': 'respect',
+            '😎': 'confident', '🤔': 'thinking', '👎': 'oops', '🔥': 'fire'
+        };
+
         function openEmojiMenu() {
             document.getElementById('emojiModal').classList.add('active');
         }
 
-        function sendEmoji(emoji) {
+        function sendBattleDialogue(dialogueId) {
+            if (!battleDialogues[dialogueId]) return;
             document.getElementById('emojiModal').classList.remove('active');
-
-            // Show locally above my own avatar
             const localKey = getLocalPlayerKey();
-            showEmojiAnimation(emoji, localKey);
-
-            // Broadcast to opponent
-            if (GameState.mode === 'online') {
-                NetManager.sendEmoji(emoji);
-            }
+            showBattleDialogue(dialogueId, localKey);
+            if (GameState.mode === 'online') NetManager.sendEmoji(dialogueId);
         }
 
-        function showEmojiAnimation(emoji, playerKey) {
+        function showBattleDialogue(rawId, playerKey) {
+            const dialogueId = battleDialogues[rawId] ? rawId : legacyBattleDialogues[rawId];
+            const dialogue = battleDialogues[dialogueId];
+            if (!dialogue) return;
             const containerId = playerKey === 'player1' ? 'player1Area' : 'player2Area';
             const container = document.getElementById(containerId);
             if (!container) return;
-
+            const isMobile = window.matchMedia('(max-width: 900px)').matches;
+            const target = isMobile ? document.body : container;
+            target.querySelectorAll('.battle-speech').forEach(bubble => bubble.remove());
             const el = document.createElement('div');
-            el.textContent = emoji;
-            el.style.position = 'absolute';
-            el.style.top = '10%';
-            el.style.left = '50%';
-            el.style.transform = 'translate(-50%, 0)';
-            el.style.fontSize = '4rem';
-            el.style.zIndex = '1000';
-            el.style.pointerEvents = 'none';
-            el.style.animation = 'emojiPoof 2s ease-out forwards';
-            el.style.textShadow = '0 0 10px rgba(255,255,255,0.5)';
-
-            container.appendChild(el);
-
-            // Add style locally if it doesn't exist
-            if (!document.getElementById('emojiStyle')) {
-                const style = document.createElement('style');
-                style.id = 'emojiStyle';
-                style.textContent = `
-                    @keyframes emojiPoof {
-                        0% { opacity: 0; transform: translate(-50%, 20px) scale(0.5); }
-                        15% { opacity: 1; transform: translate(-50%, -20px) scale(1.2); }
-                        30% { transform: translate(-50%, -10px) scale(1.0); }
-                        80% { opacity: 1; transform: translate(-50%, -30px) scale(1.0); }
-                        100% { opacity: 0; transform: translate(-50%, -50px) scale(0.8); }
-                    }
-                `;
-                document.head.appendChild(style);
-            }
-
-            setTimeout(() => {
-                if (el.parentNode) el.parentNode.removeChild(el);
-            }, 2000);
+            el.className = `battle-speech battle-speech--${dialogueId}${isMobile ? ' battle-speech--mobile' : ''}`;
+            const speaker = playerKey === getLocalPlayerKey() ? '你' : '對手';
+            el.setAttribute('role', 'status');
+            el.setAttribute('aria-label', `${speaker}：${dialogue.text}`);
+            const label = document.createElement('small');
+            label.className = 'battle-speech__label';
+            label.textContent = `${speaker} / ${dialogue.tag}`;
+            const text = document.createElement('strong');
+            text.className = 'battle-speech__text';
+            text.textContent = dialogue.text;
+            el.append(label, text);
+            target.appendChild(el);
+            setTimeout(() => el.remove(), 2600);
         }
 
         function finishStoryBattle() {

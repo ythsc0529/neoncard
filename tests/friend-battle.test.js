@@ -8,10 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'game.html'), 'utf8');
 const draftSource = html.slice(html.indexOf('function showFriendDraftWaiting()'), html.indexOf('async function initGame()'));
 assert.ok(draftSource.startsWith('function showFriendDraftWaiting()'));
 
-function runDraft(mode, skipGuest = false) {
-    const cards = Array.from({ length: 120 }, (_, i) => ({
-        id: i + 1, name: `角色${i + 1}`, rarity: ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'][i % 5]
-    }));
+function makeClient(mode, isHost, cards) {
     const byId = Object.fromEntries(cards.map(card => [card.id, card]));
     const elements = new Map();
     const element = () => ({
@@ -20,8 +17,7 @@ function runDraft(mode, skipGuest = false) {
     });
     const document = {
         getElementById(id) { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
-        createElement() { return element(); },
-        querySelectorAll() { return []; }
+        createElement: element
     };
     const sent = [];
     const decks = {};
@@ -30,83 +26,110 @@ function runDraft(mode, skipGuest = false) {
     let nextTimerId = 0;
     const context = vm.createContext({
         document, window: {}, localStorage: { getItem: () => mode },
-        NetManager: { isHost: true, sendAction(packet) { sent.push(packet); } },
-        GameState: {
-            player1: {}, player2: {},
-            setDeckForPlayer(key, names) { decks[key] = [...names]; }
-        },
+        NetManager: { isHost, sendAction(packet) { sent.push(packet); } },
+        GameState: { player1: {}, player2: {}, setDeckForPlayer(key, names) { decks[key] = [...names]; } },
         getDrawableCharacters: () => cards, CHARACTER_BY_ID: byId,
         getRarityClass: () => '', renderCardInfo: () => '',
         startDrawPhase: async () => {},
-        setTimeout(callback, delay) {
-            const id = ++nextTimerId;
-            if (delay <= 100) callback();
-            else { timers.set(id, callback); timerDelays.push(delay); }
-            return id;
-        },
+        setTimeout(callback, delay) { const id = ++nextTimerId; timers.set(id, callback); timerDelays.push(delay); return id; },
         clearTimeout(id) { timers.delete(id); },
-        setInterval() { return ++nextTimerId; },
-        clearInterval() {}
+        setInterval() { return ++nextTimerId; }, clearInterval() {}
     });
-    vm.runInContext(`let friendDraft = null; let friendDraftTimeout = null; let friendDraftCountdownInterval = null; const FRIEND_DRAFT_CHOICE_MS = 30000; let selectionPhase = ''; const friendModeNames = { draft: '三選一', super_draft: '超級選卡' }; ${draftSource}`, context);
-    vm.runInContext('startFriendDraft()', context);
-    while (!decks.player1) {
-        const chooser = vm.runInContext('friendDraft.offer.chooser', context);
-        if (skipGuest === 'all' || (skipGuest && chooser === 'player2')) {
-            const callback = timers.values().next().value;
-            assert.ok(callback, '房主必須保有自動選牌計時器');
-            callback();
-        } else {
-            vm.runInContext('resolveFriendDraftPick(0)', context);
-        }
-    }
-    return { sent, decks, byId, timerDelays, timers };
+    vm.runInContext(`let friendDraft = null; let friendDraftTimeout = null; let friendDraftCountdownInterval = null;
+        const FRIEND_DRAFT_CHOICE_MS = 30000; let selectionPhase = '';
+        const friendModeNames = { draft: '三選一', super_draft: '超級選卡' }; ${draftSource}`, context);
+    return { context, sent, decks, timers, timerDelays, elements };
 }
 
-test('三選一輪流選七次，每人取得七張且候選牌不重複', () => {
-    const { sent, decks } = runDraft('draft');
-    const offers = sent.filter(packet => packet.type === 'draft_offer');
-    assert.equal(offers.length, 14);
-    assert.ok(offers.every(packet => packet.offer.length === 3));
-    assert.equal(new Set(offers.flatMap(packet => packet.offer)).size, 42);
-    assert.equal(decks.player1.length, 7);
-    assert.equal(decks.player2.length, 7);
+function setup(mode) {
+    const cards = Array.from({ length: 120 }, (_, i) => ({
+        id: i + 1, name: `角色${i + 1}`, rarity: ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'][i % 5]
+    }));
+    const host = makeClient(mode, true, cards);
+    const guest = makeClient(mode, false, cards);
+    guest.context.showFriendDraftWaiting();
+    host.context.startFriendDraft();
+    const packet = host.sent.shift();
+    assert.equal(packet.type, 'draft_offers');
+    guest.context.receiveFriendDraftOffers(packet);
+    return { cards, host, guest, packet };
+}
+
+function pickAll(client, count, timedOut = false) {
+    for (let round = 0; round < count; round++) {
+        if (timedOut) {
+            const callback = client.timers.values().next().value;
+            assert.ok(callback);
+            callback();
+        } else client.context.chooseFriendDraftCard(0, round);
+    }
+}
+
+function reveal(host, guest) {
+    const ready = guest.sent.shift();
+    assert.equal(ready.type, 'draft_ready');
+    vm.runInContext('friendDraft.ready.player2 = true; tryRevealFriendDraft()', host.context);
+    const request = host.sent.shift();
+    assert.equal(request.type, 'draft_reveal_request');
+    guest.context.sendFriendDraftReveal();
+    host.context.finishHostFriendDraft(guest.sent.shift().picks);
+    const final = host.sent.shift();
+    assert.equal(final.type, 'draft_final');
+    guest.context.receiveFriendDraftFinal(final);
+    return final;
+}
+
+test('三選一雙方各自選七次，選完前不傳選擇與對方候選牌', () => {
+    const { host, guest, packet } = setup('draft');
+    const hostOffers = vm.runInContext('friendDraft.offers.player1', host.context);
+    assert.equal(packet.offers.length, 7);
+    assert.ok(packet.offers.every(offer => offer.length === 3));
+    assert.equal(new Set([...hostOffers, ...packet.offers].flat()).size, 42);
+    assert.equal(vm.runInContext('friendDraft.offers.player1.length', guest.context), 0);
+    pickAll(host, 7);
+    assert.equal(host.sent.length, 0, '房主選完後仍不公開選擇');
+    pickAll(guest, 7);
+    assert.deepEqual(guest.sent.map(packet => packet.type), ['draft_ready'], '來賓只告知完成，不傳選牌');
+    reveal(host, guest);
+    for (const client of [host, guest]) {
+        assert.equal(client.decks.player1.length, 7);
+        assert.equal(client.decks.player2.length, 7);
+    }
+    assert.deepEqual(host.decks, guest.decks);
 });
 
-test('超級選卡輪流選四次，同稀有度的另一張進入對方牌組', () => {
-    const { sent, decks, byId } = runDraft('super_draft');
-    const offers = sent.filter(packet => packet.type === 'draft_offer');
-    assert.equal(offers.length, 8);
-    assert.ok(offers.every(packet => packet.offer.length === 2 &&
-        byId[packet.offer[0]].rarity === byId[packet.offer[1]].rarity));
-    assert.equal(decks.player1.length, 8);
-    assert.equal(decks.player2.length, 8);
-    for (const packet of offers) {
-        const chooser = packet.chooser;
-        const other = chooser === 'player1' ? 'player2' : 'player1';
-        assert.ok(decks[chooser].includes(byId[packet.offer[0]].name));
-        assert.ok(decks[other].includes(byId[packet.offer[1]].name));
+test('超級選卡雙方各選四次，同稀有度另一張在揭曉後送給對手', () => {
+    const { cards, host, guest, packet } = setup('super_draft');
+    const byId = Object.fromEntries(cards.map(card => [card.id, card]));
+    const hostOffers = vm.runInContext('friendDraft.offers.player1', host.context);
+    assert.ok([...hostOffers, ...packet.offers].every(offer =>
+        offer.length === 2 && byId[offer[0]].rarity === byId[offer[1]].rarity));
+    pickAll(guest, 4);
+    assert.deepEqual(guest.sent.map(packet => packet.type), ['draft_ready']);
+    assert.equal(host.sent.length, 0);
+    pickAll(host, 4);
+    const final = reveal(host, guest);
+    assert.equal(final.picks.length, 4);
+    assert.equal(host.decks.player1.length, 8);
+    assert.equal(host.decks.player2.length, 8);
+    assert.deepEqual(host.decks, guest.decks);
+    for (const offer of packet.offers) {
+        assert.ok(host.decks.player2.includes(byId[offer[0]].name));
+        assert.ok(host.decks.player1.includes(byId[offer[1]].name));
     }
 });
 
-test('來賓不選牌時，房主在 30 秒後代選且選卡繼續到完成', () => {
-    const { sent, decks, timerDelays, timers } = runDraft('super_draft', true);
-    const results = sent.filter(packet => packet.type === 'draft_result');
-    assert.equal(results.length, 8);
-    assert.equal(results.filter(packet => packet.automatic).length, 4);
-    assert.ok(results.filter(packet => packet.automatic).every(packet => packet.index === 0));
-    assert.ok(timerDelays.every(delay => delay === 30000));
-    assert.equal(timers.size, 0);
-    assert.equal(decks.player1.length, 8);
-    assert.equal(decks.player2.length, 8);
-});
-
-test('房主也不選牌時，三選一仍會在每輪逾時後完成', () => {
-    const { sent, decks, timers } = runDraft('draft', 'all');
-    assert.equal(sent.filter(packet => packet.type === 'draft_result' && packet.automatic).length, 14);
-    assert.equal(timers.size, 0);
-    assert.equal(decks.player1.length, 7);
-    assert.equal(decks.player2.length, 7);
+test('雙方逾時時各自在 30 秒後自動選第一張', () => {
+    const { host, guest } = setup('draft');
+    pickAll(host, 7, true);
+    pickAll(guest, 7, true);
+    assert.ok(host.timerDelays.every(delay => delay === 30000));
+    assert.ok(guest.timerDelays.every(delay => delay === 30000));
+    assert.equal(host.timers.size, 0);
+    assert.equal(guest.timers.size, 0);
+    reveal(host, guest);
+    assert.equal(host.decks.player1.length, 7);
+    assert.equal(guest.decks.player2.length, 7);
 });
 
 test('公平對決只使用雙方牌庫都有的稀有度', () => {

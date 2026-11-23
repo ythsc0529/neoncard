@@ -1,0 +1,147 @@
+/* Short battle messages presented as inked comic panels. */
+#p1EmojiBtn {
+    margin-left: 10px;
+    padding: 7px 12px;
+    color: #111;
+    background: #ffce36;
+    border: 3px solid #111;
+    border-radius: 0;
+    box-shadow: 4px 4px 0 #111;
+    font-size: .85rem;
+    font-weight: 1000;
+    letter-spacing: .04em;
+}
+#p1EmojiBtn::before { content: '「'; }
+#p1EmojiBtn::after { content: '」'; }
+
+.battle-dialogue-modal {
+    width: min(620px, 95vw);
+    max-width: 620px !important;
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 0 0 18px;
+    color: #111;
+    background: radial-gradient(#1112 1px, transparent 1px) 0 0/11px 11px, #fff9e7;
+    border: 4px solid #111;
+    border-radius: 0;
+    box-shadow: 10px 10px 0 #111;
+    text-align: center;
+}
+.battle-dialogue-masthead {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 16px;
+    color: #fff;
+    background: #111;
+    font-size: .68rem;
+    font-weight: 900;
+    letter-spacing: .13em;
+}
+.battle-dialogue-modal h3 {
+    width: fit-content;
+    margin: 18px auto 4px;
+    padding: 3px 15px;
+    color: #111;
+    background: #ffce36;
+    border: 3px solid #111;
+    box-shadow: 4px 4px 0 #111;
+    font: 1000 clamp(1.35rem, 4vw, 2rem)/1.2 var(--font-heading, sans-serif);
+    transform: rotate(-2deg);
+}
+.battle-dialogue-modal p { margin: 10px 12px 18px; color: #333; font-size: .83rem; font-weight: 800; }
+.battle-dialogue-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 0 20px 14px; }
+.battle-dialogue-choice {
+    position: relative;
+    min-height: 112px;
+    padding: 10px 8px;
+    color: #111;
+    background: #fff;
+    border: 3px solid #111;
+    border-radius: 0;
+    box-shadow: 4px 4px 0 #111;
+    cursor: pointer;
+    text-align: center;
+    transform: rotate(-1deg);
+    transition: transform .12s, box-shadow .12s;
+}
+.battle-dialogue-choice:nth-child(even) { transform: rotate(1deg); }
+.battle-dialogue-choice:nth-child(4n+2) { background: #daf4ef; }
+.battle-dialogue-choice:nth-child(4n+3) { background: #ffe8d5; }
+.battle-dialogue-choice:nth-child(4n+4) { background: #fff0a9; }
+.battle-dialogue-choice:hover, .battle-dialogue-choice:focus-visible {
+    transform: translate(-3px, -3px) rotate(0);
+    box-shadow: 7px 7px 0 #e34430, 10px 10px 0 #111;
+}
+.battle-dialogue-choice small { display: block; color: #a53524; font-size: .62rem; font-weight: 1000; letter-spacing: .08em; }
+.battle-dialogue-choice strong { display: block; margin: 8px 0 4px; font: 1000 1.05rem/1.15 var(--font-heading, sans-serif); }
+.battle-dialogue-choice span { display: block; font-size: .68rem; font-weight: 800; }
+.battle-dialogue-close { padding: 7px 22px; color: #fff; background: #111; border: 3px solid #111; box-shadow: 3px 3px 0 #e34430; font-weight: 900; cursor: pointer; }
+
+.battle-speech {
+    --speech-accent: #ffce36;
+    position: absolute;
+    z-index: 100;
+    top: 12%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: max-content;
+    max-width: min(86%, 360px);
+    min-width: 155px;
+    padding: 10px 18px 13px;
+    color: #111;
+    background: var(--speech-accent);
+    border: 4px solid #111;
+    border-radius: 46% 48% 42% 45% / 40% 44% 47% 42%;
+    box-shadow: 6px 7px 0 #111;
+    pointer-events: none;
+    text-align: center;
+    transform: translateX(-50%) rotate(-3deg);
+    animation: battleSpeechPop 2.6s ease-out both;
+}
+.battle-speech::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 5px;
+    border-radius: inherit;
+    background: radial-gradient(#1113 1px, transparent 1px) 0 0/8px 8px;
+}
+.battle-speech::after {
+    content: '';
+    position: absolute;
+    bottom: -19px;
+    left: 21%;
+    width: 25px;
+    height: 25px;
+    background: var(--speech-accent);
+    border-right: 4px solid #111;
+    border-bottom: 4px solid #111;
+    transform: skew(-23deg) rotate(38deg);
+}
+.battle-speech__label { display: block; font-size: .62rem; font-weight: 1000; letter-spacing: .1em; }
+.battle-speech__text { display: block; font: 1000 clamp(1.3rem, 3vw, 2rem)/1.1 var(--font-heading, sans-serif); text-shadow: 2px 2px 0 #fff; white-space: nowrap; }
+.battle-speech--surprised, .battle-speech--oops { --speech-accent: #ff7966; }
+.battle-speech--heat, .battle-speech--fire { --speech-accent: #ffab4e; }
+.battle-speech--respect, .battle-speech--thinking { --speech-accent: #a9ecdd; }
+.battle-speech--confident { --speech-accent: #c8c0ff; }
+.battle-speech--mobile { position: fixed; top: 13%; left: 50%; z-index: 1000; max-width: 84vw; }
+@keyframes battleSpeechPop {
+    0% { opacity: 0; transform: translate(-50%, 20px) rotate(-9deg) scale(.5); }
+    13% { opacity: 1; transform: translate(-50%, -8px) rotate(3deg) scale(1.12); }
+    23%, 80% { opacity: 1; transform: translate(-50%, 0) rotate(-3deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -18px) rotate(-5deg) scale(.9); }
+}
+@media (max-width: 700px) {
+    .battle-dialogue-modal { width: min(390px, 95vw); box-shadow: 5px 5px 0 #111; }
+    .battle-dialogue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 0 14px 15px; }
+    .battle-dialogue-choice { min-height: 92px; }
+    .battle-dialogue-choice strong { margin: 5px 0 2px; }
+    #p1EmojiBtn { margin-left: 0; padding: 5px 8px; }
+    .battle-speech__text { font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .battle-speech { animation: battleSpeechFade 2.6s ease-out both; }
+    @keyframes battleSpeechFade { 0% { opacity: 0; } 10%, 85% { opacity: 1; } 100% { opacity: 0; } }
+}

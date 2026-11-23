@@ -1,53 +1,56 @@
-.friend-lobby-panel { overflow-y: auto; padding: 16px 24px; color: var(--text-primary); }
-.friend-room-layout { max-width: 760px !important; }
-.friend-room-layout #lobbyHostSection { padding: 8px 20px !important; }
-.friend-room-layout #networkRoomCode { font-size: 1.6rem !important; letter-spacing: 6px !important; padding: 4px 10px !important; }
-.friend-room-layout #lobbyFriendsSection { max-height: 150px !important; padding: 10px 20px !important; }
-.friend-room-layout .friend-lobby-panel { flex: 1 1 auto; min-height: 270px; }
-.friend-room-layout .friend-lobby-panel { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: repeat(7, auto); column-gap: 20px; align-content: start; }
-.friend-room-layout .friend-lobby-players > div { padding: 6px; min-height: 62px; }
-.friend-room-layout .friend-lobby-players { margin-bottom: 4px; }
-.friend-room-layout .friend-lobby-label { margin: 4px 0; }
-.friend-room-layout .friend-lobby-check { margin: 5px 0; }
-.friend-room-layout .friend-ready-info { margin: 4px 0; }
-.friend-room-layout #friendStartBtn, .friend-room-layout #friendReadyBtn { margin: 2px 0; padding: 8px; }
-.friend-room-layout #friendInviteBtn { padding: 8px; }
-.friend-lobby-panel > :nth-child(-n+8) { grid-column: 1; }
-.friend-lobby-players { grid-row: 1; }
-.friend-lobby-label { grid-row: 2; }
-#friendModeSelect { grid-row: 3; }
-.friend-lobby-check { grid-row: 4; }
-.friend-ready-info { grid-row: 5; }
-#friendReadyBtn, #friendStartBtn { grid-row: 6; }
-#friendInviteBtn { grid-row: 7; }
-.friend-chat-title { grid-column: 2; grid-row: 1; }
-.friend-chat-log { grid-column: 2; grid-row: 2 / 7; height: auto; min-height: 160px; }
-.friend-chat-form { grid-column: 2; grid-row: 7; }
-.friend-lobby-players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-.friend-lobby-players > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px; border: 2px solid var(--neon-cyan); background: rgba(0,243,255,.08); }
-.friend-lobby-players small { color: var(--text-muted); font-weight: 800; }
-.friend-lobby-players strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#friendKickBtn { padding: 3px 8px; align-self: flex-start; font-size: .75rem; }
-.friend-lobby-label, .friend-chat-title { display: block; margin: 12px 0 6px; font-weight: 900; color: var(--neon-cyan); }
-#friendModeSelect { width: 100%; padding: 10px; background: #151926; color: white; border: 2px solid var(--neon-cyan); font-size: 1rem; }
-#friendModeSelect:disabled { opacity: .65; }
-.friend-lobby-check { display: flex; gap: 8px; align-items: center; margin: 12px 0; font-weight: 700; }
-.friend-lobby-check input { width: 20px; height: 20px; }
-.friend-ready-info { min-height: 24px; margin: 8px 0; font-weight: 800; }
-#friendReadyBtn, #friendStartBtn { width: 100%; margin: 4px 0 8px; }
-.friend-chat-log { height: 120px; overflow-y: auto; padding: 8px; background: rgba(0,0,0,.3); border: 1px solid var(--glass-border); font-size: .85rem; overflow-wrap: anywhere; }
-.friend-chat-line { margin: 4px 0; }
-.friend-chat-line b { color: var(--neon-gold); }
-.friend-chat-form { display: flex; gap: 6px; margin-top: 8px; }
-.friend-chat-form input { flex: 1; min-width: 0; padding: 9px; background: #151926; color: white; border: 1px solid var(--neon-cyan); }
-.friend-chat-form button { padding: 8px 12px; }
-.friend-draft-modal { width: min(900px, 96vw); max-width: 900px !important; max-height: 95vh; overflow-y: auto; text-align: center; }
-.friend-draft-modal h2 { color: var(--neon-gold); }
-.friend-draft-countdown { display: inline-block; padding: 7px 12px; border: 2px solid var(--nb-border); box-shadow: 3px 3px 0 var(--nb-border); background: var(--neon-gold); color: #111; font-weight: 900; }
-.friend-draft-countdown[hidden] { display: none; }
-.friend-draft-countdown.urgent { background: #ff5c5c; }
-.friend-draft-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
-.friend-draft-cards button { display: block; min-width: 0; text-align: left; cursor: pointer; }
-.friend-draft-cards button:disabled { cursor: default; opacity: .7; }
-.friend-draft-cards .select-card { width: 100%; min-height: 0; }
-@media (max-width: 600px) { .friend-room-layout .friend-lobby-panel { display: block; } .friend-lobby-panel { padding: 12px 16px; } .friend-chat-log { height: 120px; min-height: 120px; } .friend-draft-cards { grid-template-columns: 1fr; } }
+.friend-room-layout { width:min(1080px,96vw)!important; max-width:1080px!important; max-height:94vh!important; background:#fff9e8!important; color:#111!important; border:4px solid #111!important; border-radius:0!important; box-shadow:10px 10px 0 #111!important; }
+.friend-room-layout > div:first-child { background:#ffd13d; border-bottom:4px solid #111!important; padding:16px 24px!important; }
+.friend-room-layout #networkWaitingTitle { color:#111!important; font-size:clamp(1.5rem,3vw,2.3rem)!important; text-shadow:3px 3px #fff; }
+.friend-room-layout #lobbyModeBadge { color:#111!important; background:#fff!important; border:3px solid #111!important; border-radius:0!important; box-shadow:3px 3px #111; font-weight:900; }
+.friend-room-layout #lobbyHostSection { padding:10px 24px!important; background:#fff0bb!important; border-bottom:3px solid #111!important; }
+.friend-room-layout #lobbyHostSection > div:first-child { color:#333!important; font-weight:900; }
+.friend-room-layout #networkRoomCode { max-width:300px; color:#111!important; background:#fff!important; border:3px solid #111!important; border-radius:0!important; box-shadow:4px 4px #111; font-size:1.8rem!important; letter-spacing:.2em!important; padding:5px 12px!important; }
+.friend-room-layout #lobbyCopyBtn { color:#111!important; background:#ffd13d!important; border:3px solid #111!important; border-radius:0!important; box-shadow:3px 3px #111; }
+.friend-room-layout #lobbyCopyHint { color:#126e55!important; }
+.friend-lobby-panel { overflow-y:auto; padding:18px 24px; color:#111; background:radial-gradient(#dfd1a9 1px,transparent 1px) 0 0/12px 12px,#fff9e8; }
+.friend-room-layout .friend-lobby-panel { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(250px,.8fr); gap:11px 20px; align-content:start; }
+.friend-lobby-players { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.friend-lobby-players > div { display:flex; align-items:center; gap:9px; min-width:0; padding:8px 13px; background:#fff; border:3px solid #111; box-shadow:4px 4px #111; }
+.friend-lobby-players small { color:#aa3724; font-size:.7rem; font-weight:900; }
+.friend-lobby-players strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1.1rem; }
+#friendKickBtn { margin-left:auto; padding:3px 7px; font-size:.75rem; }
+.friend-lobby-label { grid-column:1; display:flex; justify-content:space-between; align-items:baseline; font-size:1.15rem; font-weight:1000; }
+.friend-lobby-label span { font-size:.63rem; letter-spacing:.1em; }
+.friend-mode-grid { grid-column:1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.friend-mode-card { position:relative; min-height:83px; padding:8px 11px; text-align:left; color:#111; background:#fff; border:3px solid #111; border-radius:0; box-shadow:4px 4px #111; cursor:pointer; transform:rotate(-.5deg); transition:transform .12s,background .12s; }
+.friend-mode-card:nth-child(even) { transform:rotate(.6deg); }
+.friend-mode-card:hover:not(:disabled),.friend-mode-card:focus-visible { transform:translate(-2px,-2px) rotate(0); box-shadow:6px 6px #111; }
+.friend-mode-card[aria-pressed="true"] { background:#ffdb45; box-shadow:4px 4px #e34430,7px 7px #111; }
+.friend-mode-card[aria-pressed="true"]::after { content:'✓'; position:absolute; right:8px; top:6px; display:grid; place-items:center; width:21px; height:21px; color:#fff; background:#111; border-radius:50%; font-weight:900; }
+.friend-mode-card:disabled { cursor:default; opacity:.72; }
+.friend-mode-card small { display:block; color:#aa3724; font-size:.64rem; font-weight:900; letter-spacing:.1em; }
+.friend-mode-card strong { display:block; font-size:1.08rem; line-height:1.3; font-weight:1000; }
+.friend-mode-card span { display:block; font-size:.7rem; font-weight:800; }
+.friend-lobby-check { grid-column:1; display:flex; align-items:center; gap:10px; margin:3px 0; padding:8px 12px; background:#d8f5ef; border:3px solid #111; box-shadow:3px 3px #111; cursor:pointer; }
+.friend-lobby-check input { width:22px; height:22px; accent-color:#111; }
+.friend-lobby-check span { display:flex; flex-direction:column; }
+.friend-lobby-check strong { font-weight:1000; }
+.friend-lobby-check small { font-weight:700; }
+.friend-ready-info { grid-column:1; min-height:20px; font-weight:900; }
+#friendReadyBtn,#friendStartBtn { grid-column:1; width:100%; margin:0; border:3px solid #111; box-shadow:4px 4px #111; font-weight:1000; }
+#friendInviteBtn { grid-column:2; grid-row:3; align-self:start; border:3px solid #111; box-shadow:3px 3px #111; }
+.friend-chat-title { grid-column:2; grid-row:4; align-self:end; font-size:1.05rem; font-weight:1000; }
+.friend-chat-log { grid-column:2; grid-row:5/8; min-height:150px; max-height:250px; overflow-y:auto; padding:10px; background:#fff; border:3px solid #111; box-shadow:3px 3px #111; font-size:.85rem; overflow-wrap:anywhere; }
+.friend-chat-line { margin:4px 0; }
+.friend-chat-line b { color:#aa3724; }
+.friend-chat-form { grid-column:2; grid-row:8/10; display:flex; gap:5px; align-self:end; }
+.friend-chat-form input { flex:1; min-width:0; padding:9px; color:#111; background:#fff; border:3px solid #111; }
+.friend-chat-form button { padding:8px 12px; border:3px solid #111; }
+.friend-room-layout #lobbyFriendsSection { background:#fff0bb; border-top:3px solid #111; border-bottom:3px solid #111!important; }
+.friend-room-layout #lobbyStatus { color:#111!important; font-weight:900; }
+.friend-room-layout #cancelLobbyBtn { opacity:1!important; border:3px solid #111; }
+.friend-draft-modal { width:min(900px,96vw); max-width:900px!important; max-height:95vh; overflow-y:auto; text-align:center; }
+.friend-draft-modal h2 { color:var(--neon-gold); }
+.friend-draft-countdown { display:inline-block; padding:7px 12px; border:2px solid var(--nb-border); box-shadow:3px 3px var(--nb-border); background:var(--neon-gold); color:#111; font-weight:900; }
+.friend-draft-countdown[hidden] { display:none; }
+.friend-draft-countdown.urgent { background:#ff5c5c; }
+.friend-draft-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:18px 0; }
+.friend-draft-cards button { display:block; min-width:0; text-align:left; cursor:pointer; }
+.friend-draft-cards button:disabled { cursor:default; opacity:.7; }
+.friend-draft-cards .select-card { width:100%; min-height:0; }
+@media(max-width:700px) { .friend-room-layout { width:min(390px,97vw)!important; max-height:94vh!important; box-shadow:5px 5px #111!important; } .friend-room-layout .friend-lobby-panel { display:block; padding:12px 14px; } .friend-lobby-players { gap:6px; margin-bottom:13px; } .friend-lobby-players > div { display:block; padding:6px; } .friend-lobby-players small,.friend-lobby-players strong { display:block; font-size:.85rem; } .friend-lobby-label { margin-bottom:8px; } .friend-mode-grid { gap:7px; } .friend-mode-card { min-height:74px; padding:6px; } .friend-mode-card strong { font-size:.94rem; } .friend-mode-card span { font-size:.62rem; } .friend-lobby-check,.friend-ready-info,#friendInviteBtn,.friend-chat-title,.friend-chat-log,.friend-chat-form { margin-top:12px; } .friend-chat-log { min-height:100px; height:100px; } .friend-draft-cards { grid-template-columns:1fr; } }
