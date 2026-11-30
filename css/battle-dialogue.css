@@ -141,7 +141,3 @@
     #p1EmojiBtn { margin-left: 0; padding: 5px 8px; }
     .battle-speech__text { font-size: 1.5rem; }
 }
-@media (prefers-reduced-motion: reduce) {
-    .battle-speech { animation: battleSpeechFade 2.6s ease-out both; }
-    @keyframes battleSpeechFade { 0% { opacity: 0; } 10%, 85% { opacity: 1; } 100% { opacity: 0; } }
-}

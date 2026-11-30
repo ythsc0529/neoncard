@@ -203,6 +203,3 @@
     .manga-draw-summary { margin-top: 7px; }
     .manga-moment { min-height: min(450px, 75vh); }
 }
-@media (prefers-reduced-motion: reduce) {
-    .manga-speedlines { animation: none; }
-}

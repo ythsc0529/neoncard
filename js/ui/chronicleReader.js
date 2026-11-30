@@ -9,6 +9,7 @@
     function mount() {
         const preview = location.pathname.startsWith('/preview/');
         const params = new URLSearchParams(location.search);
+        const route=Chronicle.route;
         const chapterId = preview ? (params.get('chapter') || 'main_1') : localStorage.getItem('story_current_chapter');
         const nodeIndex = preview ? Number(params.get('node') || 0) : Number(localStorage.getItem('story_current_node'));
         const chapter = STORY_CHAPTERS.find(c=>c.id===chapterId);
@@ -17,7 +18,7 @@
         if (!plan || !node || node.type!=='dialogue') return false;
         const progress = getStoryProgress();
         if (!progress.unlockedNodes[`${chapterId}_${nodeIndex}`] && !progress.completedNodes[`${chapterId}_${nodeIndex}`]) {
-            location.replace(Chronicle.route('story_menu.html',chapterId,nodeIndex)); return true;
+            location.replace(route('story_menu.html',chapterId,nodeIndex)); return true;
         }
         document.body.classList.add('comic-reader');
         document.title = `${chapter.title} — 編年史`;
@@ -31,11 +32,10 @@
         // Preserve old click-reader choices; migrate its last panel into a scroll bookmark.
         let anchor = Number.isInteger(saved?.anchor) ? saved.anchor : null;
         if (saved && saved.edition!==2 && actions.length>1) anchor=state.entries.filter(e=>e.type==='frame').at(-1)?.lines[0] ?? null;
-        let finishing=false, rendered=0, scrollFrame=0, persistTimer=0;
-        const reduced=()=>root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let finishing=false, leaving=false, rendered=0, scrollFrame=0, persistTimer=0;
         const shell=document.createElement('div'); shell.className='comic-shell';
         shell.style.setProperty('--chapter-accent',Chronicle.chapters[chapterId].color);
-        shell.innerHTML=`<header class="comic-toolbar"><a href="${Chronicle.route('story_menu.html',chapterId,nodeIndex)}">返回編年史</a><span>第 ${chapter.chapter_number} 話 · 滑動閱讀</span><button type="button" id="comicRestart">本段重讀</button></header>
+        shell.innerHTML=`<header class="comic-toolbar"><a href="${route('story_menu.html',chapterId,nodeIndex)}">返回編年史</a><span>第 ${chapter.chapter_number} 話 · 滑動閱讀</span><button type="button" id="comicRestart">本段重讀</button></header>
             <div class="comic-meter" role="progressbar" aria-label="目前閱讀位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
             <main class="comic-book" id="comicBook"><div class="comic-masthead"><span>NEONCARD CHRONICLES</span><span>主傳 / ${String(chapter.chapter_number).padStart(2,'0')}</span></div>
             <div class="comic-title"><div class="comic-issue" aria-hidden="true">${String(chapter.chapter_number).padStart(2,'0')}</div><div><small>${esc(Chronicle.chapters[chapterId].place)}</small><h1>${esc(chapter.title)}</h1><p>向下閱讀，在交錯的視角間跟隨故事。</p></div></div>
@@ -93,6 +93,7 @@
         }
         function trackPosition() {
             scrollFrame=0;
+            if(leaving) return;
             const top=shell.querySelector('.comic-toolbar').getBoundingClientRect().height;
             const rect=book.getBoundingClientRect();
             const range=Math.max(1,rect.height-root.innerHeight+top);
@@ -120,13 +121,13 @@
                     actions.push(action);Chronicle.flow(plan,state,actions);persist();
                     const start=update();
                     // Move to the beginning of the chosen view, never past its unread panels.
-                    requestAnimationFrame(()=>{ start?.scrollIntoView({behavior:reduced()?'instant':'smooth',block:'start'});start?.focus({preventScroll:true}); });
+                    requestAnimationFrame(()=>{ start?.scrollIntoView({behavior:'smooth',block:'start'});start?.focus({preventScroll:true}); });
                 });
             } else continueButton.textContent=nodeIndex===chapter.nodes.length-1?'完成本章':chapter.nodes[nodeIndex+1]?.type==='battle'?'進入戰鬥':'閱讀下一幕';
             trackPosition(); return firstNew;
         }
         function finish() {
-            if (finishing || Chronicle.pending(plan,state).type!=='end') return;
+            if (leaving || finishing || Chronicle.pending(plan,state).type!=='end') return;
             finishing=true;continueButton.disabled=true;persist();
             unlockNextNode(chapterId,nodeIndex);
             const nextIndex=nodeIndex+1;
@@ -135,18 +136,57 @@
                 const page=chapter.nodes[nextIndex].type==='battle'?'game.html':'story_runner.html';
                 if (page==='game.html') {
                     if (preview) {
-                        ending.hidden=false;ending.innerHTML=`<small>下一幕 · 戰鬥</small><h2>${esc(chapter.nodes[nextIndex].title)}</h2><p>漫畫試讀已到達戰鬥入口。正式遊戲會在此接上原有戰鬥。</p><a href="${Chronicle.route('story_runner.html',chapterId,nextIndex+1)}">試讀戰後劇情</a><a href="${Chronicle.route('story_menu.html',chapterId,0)}">返回試讀目錄</a>`;
+                        ending.hidden=false;ending.innerHTML=`<small>下一幕 · 戰鬥</small><h2>${esc(chapter.nodes[nextIndex].title)}</h2><p>漫畫試讀已到達戰鬥入口。正式遊戲會在此接上原有戰鬥。</p><a href="${route('story_runner.html',chapterId,nextIndex+1)}">試讀戰後劇情</a><a href="${route('story_menu.html',chapterId,0)}">返回試讀目錄</a>`;
                         passageEnd.hidden=true;ending.scrollIntoView({block:'start'});return;
                     }
                     Chronicle.prepareBattle(localStorage);
                 }
-                location.href=Chronicle.route(page,chapterId,nextIndex);return;
+                location.href=route(page,chapterId,nextIndex);return;
             }
             ending.hidden=false;passageEnd.hidden=true;
             const hasNextChapter=STORY_CHAPTERS.findIndex(c=>c.id===chapterId)<STORY_CHAPTERS.length-1;
-            ending.innerHTML=`<small>本章完</small><h2>第 ${chapter.chapter_number} 章 · 讀畢</h2><p>${hasNextChapter?'故事仍在繼續，下一章已解鎖。':'目前主傳已讀完，故事仍待續。'}</p><a href="${Chronicle.route('story_menu.html',chapterId,0)}">返回編年史</a>`;
+            ending.innerHTML=`<small>本章完</small><h2>第 ${chapter.chapter_number} 章 · 讀畢</h2><p>${hasNextChapter?'故事仍在繼續，下一章已解鎖。':'目前主傳已讀完，故事仍待續。'}</p><a href="${route('story_menu.html',chapterId,0)}">返回編年史</a>`;
             ending.scrollIntoView({block:'start'});
         }
+        async function returnToIndex(href) {
+            if(leaving) return;
+            trackPosition();persist();leaving=true;shell.inert=true;
+            shell.setAttribute('aria-busy','true');
+            let scene;
+            try {
+                if(shell.animate) {
+                    scene=document.createElement('div');scene.className='comic-return-scene';
+                    scene.inert=true;scene.setAttribute('aria-hidden','true');
+                    scene.innerHTML=ChronicleArt.render(Chronicle.chapters[chapterId].cover||'wasteland').replace('viewBox="','preserveAspectRatio="xMidYMid slice" viewBox="');
+                    document.body.append(scene);
+                    shell.style.transformOrigin=`50% ${root.scrollY+root.innerHeight/2}px`;
+                    const motions=[
+                        shell.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'perspective(1800px) scale(.88) rotateY(-4deg)'}],{duration:520,easing:'ease-in',fill:'forwards'}),
+                        scene.animate([{opacity:0,transform:'scale(1.12)'},{opacity:1,transform:'scale(1)'}],{duration:520,easing:'ease-in-out',fill:'forwards'})
+                    ];
+                    let timeout;
+                    try {await Promise.race([Promise.all(motions.map(a=>a.finished)),new Promise(resolve=>timeout=setTimeout(resolve,800))]);}
+                    finally {clearTimeout(timeout);scene.style.opacity='1';scene.style.transform='scale(1)';shell.style.opacity='0';motions.forEach(a=>a.cancel());}
+                }
+            } catch { /* Navigation must still work if a browser cannot animate. */ }
+            try {sessionStorage.setItem(`${preview?'preview:':''}neonCardComicReturn`,JSON.stringify({chapter:chapterId,at:Date.now()}));} catch {}
+            const target=new URL(href,location.href);
+            location.href=target.href;
+        }
+        // Delegate so the toolbar, chapter ending and preview battle ending all return the same way.
+        shell.addEventListener('click',event=>{
+            const link=event.target.closest('a[href]');
+            if(!link||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||link.target==='_blank') return;
+            const target=new URL(link.href,location.href);
+            if(target.origin!==location.origin||!target.pathname.endsWith('/story_menu.html')) return;
+            event.preventDefault();void returnToIndex(link.href);
+        });
+        root.addEventListener('pageshow',event=>{
+            // Restore a reader returned from the browser's back/forward cache.
+            if(!event.persisted) return;
+            leaving=false;shell.inert=false;shell.removeAttribute('aria-busy');shell.style.opacity='';shell.style.transformOrigin='';
+            document.querySelectorAll('.comic-return-scene').forEach(el=>el.remove());
+        });
         continueButton.addEventListener('click',finish);
         shell.querySelector('#comicRestart').addEventListener('click',()=>{
             if (!root.confirm('重新閱讀本段？本章通關進度會保留。')) return;
@@ -162,6 +202,15 @@
         const resume=anchor;
         update();persist();
         if (resume!==null) requestAnimationFrame(()=>stream.querySelector(`[data-line="${resume}"]`)?.scrollIntoView({block:'start'}));
+        // Finish the menu's push into the artwork without replaying on reload or return.
+        try {
+            const arrivalKey=`${preview?'preview:':''}neonCardComicArrival`;
+            const arrival=JSON.parse(sessionStorage.getItem(arrivalKey));
+            sessionStorage.removeItem(arrivalKey);
+            if(arrival?.chapter===chapterId&&arrival.node===nodeIndex&&Date.now()-arrival.at<10000&&book.animate) {
+                book.animate([{opacity:.3,transform:'scale(1.045)'},{opacity:1,transform:'scale(1)'}],{duration:360,easing:'ease-out'});
+            }
+        } catch { /* Reading does not depend on transition storage or animation support. */ }
         return true;
     }
     root.ChronicleReader={mount};

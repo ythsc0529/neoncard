@@ -17,19 +17,30 @@ const AuthManager = (() => {
     let _auth = null;
     let _db = null;
     let _rtdb = null;
-    let _currentUser = null;
     let _initialized = false;
-    let _onAuthCallbacks = [];
 
-    async function init() {
+    function init() {
         if (_initialized) return;
-        _initialized = true;
         if (!firebase.apps.length) {
             firebase.initializeApp(FIREBASE_CONFIG);
         }
         if (typeof firebase.auth === 'function') _auth = firebase.auth();
-        if (typeof firebase.firestore === 'function') _db = firebase.firestore();
+        if (typeof firebase.firestore === 'function') {
+            _db = firebase.firestore();
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPad|iPhone|iPod/.test(ua) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android/i.test(ua);
+            const isNative = window.Capacitor?.isNativePlatform?.() ||
+                ['android', 'ios'].includes(window.Capacitor?.getPlatform?.());
+            // Safari can buffer Firestore's open response, leaving profile reads waiting.
+            // Configure the transport before the first query (Firebase SDK issue #9789).
+            if (!isNative && (isIOS || isSafari)) {
+                _db.settings({ experimentalForceLongPolling: true, experimentalAutoDetectLongPolling: false });
+            }
+        }
         if (typeof firebase.database === 'function') _rtdb = firebase.database();
+        _initialized = true;
 
         // ── [新增] 原生環境權限請求 ──
         const platform = (window.Capacitor && window.Capacitor.getPlatform) ? window.Capacitor.getPlatform() : "web";
@@ -37,23 +48,8 @@ const AuthManager = (() => {
             requestNativePermissions();
         }
 
-        // [核心] 監聽登入狀態變化與 Redirect 結果
-        if (_auth) {
-            if (typeof _auth.getRedirectResult === 'function') {
-                _auth.getRedirectResult().then(result => {
-                    if (result && result.user) {
-                        console.log("[Auth] Redirect 登入成功:", result.user);
-                    }
-                }).catch(err => {
-                    console.warn("[Auth] getRedirectResult 狀態:", err);
-                });
-            }
-
-            _auth.onAuthStateChanged(user => {
-                _currentUser = user;
-                _onAuthCallbacks.forEach(cb => cb(user));
-            });
-        }
+        // onAuthChanged owns each subscription. Registering it here too caused
+        // every login/profile load to run twice. Firebase restores saved sessions itself.
     }
 
     async function requestNativePermissions() {
@@ -171,22 +167,21 @@ const AuthManager = (() => {
             }
         }
 
-        // ── 2. 純 Web 瀏覽器環境：Web Google 授權模式（Popup 優先，被阻擋則轉 Redirect）──
+        // ── 2. 純 Web：在點擊事件內立即開啟 Popup，保留 Safari 的使用者手勢 ──
         try {
-            await _auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+            // Firebase defaults to local persistence and selects an available storage.
+            // Awaiting setPersistence here can lose Safari's popup user activation.
             const provider = new firebase.auth.GoogleAuthProvider();
             provider.setCustomParameters({ prompt: 'select_account' });
             return await _auth.signInWithPopup(provider);
         } catch (webError) {
-            console.warn("[Auth] Web Popup 失敗，嘗試 Redirect 模式:", webError);
-            if (webError.code === 'auth/popup-blocked' || webError.code === 'auth/cancelled-popup-request') {
-                const provider = new firebase.auth.GoogleAuthProvider();
-                provider.setCustomParameters({ prompt: 'select_account' });
-                return await _auth.signInWithRedirect(provider);
+            if (webError.code === 'auth/popup-blocked') {
+                const error = new Error('瀏覽器阻擋了 Google 登入視窗。請允許此網站的彈出式視窗，再按一次「使用 Google 登入」。');
+                error.code = webError.code;
+                throw error;
             }
-            if (webError.code !== 'auth/popup-closed-by-user' && !isUserCancel(webError)) {
-                alert("Google 登入失敗: " + (webError.message || webError.code || webError));
-            }
+            // Cross-site redirect fallback loses the result on Safari's partitioned
+            // storage. Let the page display a retryable error instead.
             throw webError;
         }
     }
@@ -194,21 +189,16 @@ const AuthManager = (() => {
     async function signOut() {
         if (!_auth) return;
         await _auth.signOut();
-        _currentUser = null;
     }
 
-    function onAuthChanged(callback) {
+    function onAuthChanged(callback, onError) {
         if (!_auth) init();
-        _onAuthCallbacks.push(callback);
-        return _auth.onAuthStateChanged((user) => {
-            _currentUser = user;
-            callback(user);
-        });
+        return _auth.onAuthStateChanged(callback, onError);
     }
 
     function getCurrentUser() {
         if (!_auth) init();
-        return _currentUser || (_auth ? _auth.currentUser : null);
+        return _auth ? _auth.currentUser : null;
     }
 
     function getDb()   { if (!_db)   init(); return _db; }

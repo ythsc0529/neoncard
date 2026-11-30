@@ -8,37 +8,45 @@
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/styles.css">
     <script src="js/theme.js"></script>
-    <link rel="stylesheet" href="css/chronicle-menu.css?v=1">
+    <link rel="stylesheet" href="css/chronicle-menu.css?v=4">
 </head>
 <body data-page="story_menu" class="chronicle-index">
     <main class="archive-paper">
         <div class="archive-topline">
             <a href="index.html" class="archive-back">← 返回大廳</a>
             <span>NEONCARD COMICS</span>
-            <a href="#chapterContents" class="archive-jump">章節目錄 ↓</a>
+            <button type="button" class="archive-jump" id="resumeBook">接續閱讀</button>
         </div>
         <header class="archive-masthead">
             <div class="archive-name"><span class="archive-kicker">霓虹漫畫誌 / CHRONICLES</span><h1>編年史<span aria-hidden="true">。</span></h1></div>
-            <div class="archive-editorial"><p>當理性崩塌，<br>故事才正要開始。</p><span id="archiveIssueCount"></span></div>
+            <div class="archive-editorial"><p>翻開一頁，<br>走進故事裡。</p><span id="archiveIssueCount"></span></div>
         </header>
-        <section id="archiveFeature" class="archive-feature" aria-label="接續閱讀"></section>
         <section id="chapterContents" class="archive-contents" aria-labelledby="contentsTitle">
             <header class="archive-contents-head">
-                <div><span class="archive-kicker">CONTENTS</span><h2 id="contentsTitle">本傳目錄</h2></div>
+                <div><span class="archive-kicker">ON THE READING DESK</span><h2 id="contentsTitle">主傳漫畫</h2></div>
                 <nav class="archive-tabs" aria-label="篇章分類">
                     <button type="button" id="tab-main" class="archive-tab is-active" aria-pressed="true" data-tab="main">主傳</button>
                     <button type="button" id="tab-side" class="archive-tab" aria-pressed="false" data-tab="side">外傳</button>
                 </nav>
             </header>
-            <div class="archive-reading-note"><p id="archiveReadingStatus"></p><span>依話數，向下翻閱</span></div>
-            <div class="archive-issues" id="chapterList"></div>
+            <div class="archive-reading-note"><p id="archiveReadingStatus"></p><span>左右翻頁，選一話走進故事</span></div>
+            <div class="book-stage" id="bookStage" aria-label="漫畫選章">
+                <div class="book-binding" aria-hidden="true"></div>
+                <div id="chapterList"></div>
+            </div>
+            <nav class="book-navigation" aria-label="翻閱章節">
+                <button type="button" id="previousChapter" aria-label="上一章"><span aria-hidden="true">←</span> 上一話</button>
+                <span id="bookPageStatus" role="status" aria-live="polite" aria-atomic="true"></span>
+                <button type="button" id="nextChapter" aria-label="下一章">下一話 <span aria-hidden="true">→</span></button>
+            </nav>
+            <p class="book-instruction">每一話，都是另一個世界。<span>選擇閱讀入口，走進這一頁。</span></p>
         </section>
         <footer class="archive-colophon"><b>TO BE CONTINUED<span aria-hidden="true"> ↗</span></b><p>翻過這一頁，故事仍在繼續。</p><span>NEONCARD · 編年史</span></footer>
     </main>
     <script src="js/data/story.js"></script>
     <script src="js/data/chronicle.js?v=4"></script>
     <script src="js/ui/chronicleArt.js?v=4"></script>
-    <script src="js/ui/chronicleMenu.js?v=1"></script>
+    <script src="js/ui/chronicleMenu.js?v=5"></script>
     <script>ChronicleMenu.mount();</script>
 </body>
 </html>

@@ -45,6 +45,26 @@ test('the chapter index handles an empty supplement and completed series without
     assert.equal(target.state.complete,true);
     assert.equal(target.state.nextIndex,0);
 });
+
+test('the reading desk restores each book independently and rejects stale chapter references',()=>{
+    const progress={unlockedNodes:{main_3_0:true},completedNodes:{}};
+    assert.deepEqual(menu.restoreDesk(null,STORY_CHAPTERS,progress),{tab:'main',positions:{main:'main_3',side:null}});
+    const saved={tab:'side',positions:{main:'main_6',side:'missing'}};
+    const before=JSON.stringify(saved);
+    assert.deepEqual(menu.restoreDesk(saved,STORY_CHAPTERS,progress),{tab:'side',positions:{main:'main_6',side:null}});
+    assert.equal(JSON.stringify(saved),before);
+    assert.equal(menu.restoreDesk({tab:'invalid',positions:{main:'removed'}},STORY_CHAPTERS,progress).positions.main,'main_3');
+    const future=[...STORY_CHAPTERS,{id:'side_1',type:'side',nodes:[]}];
+    assert.deepEqual(menu.restoreDesk({tab:'side',positions:{main:'main_2',side:'side_1'}},future,progress),{tab:'side',positions:{main:'main_2',side:'side_1'}});
+});
+
+test('leaving a comic targets only the actual chapter with a fresh one-shot transition',()=>{
+    const now=20000;
+    assert.equal(menu.returnChapter({chapter:'main_6',at:19500},STORY_CHAPTERS,now).id,'main_6');
+    for(const marker of [null,{}, {chapter:'removed',at:19500},{chapter:'main_1',at:10000},{chapter:'main_1',at:21000},{chapter:'main_1',at:'bad'}]) {
+        assert.equal(menu.returnChapter(marker,STORY_CHAPTERS,now),null);
+    }
+});
 test('both view orders preserve every original line exactly once in every updated passage',()=>{
     for(const chapter of STORY_CHAPTERS) {
         for(const [index,node] of chapter.nodes.entries()) {

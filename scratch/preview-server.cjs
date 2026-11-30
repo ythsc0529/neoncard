@@ -69,6 +69,8 @@ function preview(name, mobile, searchParams = new URLSearchParams()) {
         trialBar.appendChild(fixtureSelect);
         trialBar.querySelector('button').onclick=()=>{
             sessionStorage.removeItem('preview:storyProgress');
+            sessionStorage.removeItem('preview:neonCardComicDeskV1');
+            sessionStorage.removeItem('preview:neonCardComicArrival');
             STORY_CHAPTERS.filter(c=>window.Chronicle?.chapters[c.id]).forEach(c=>c.nodes.forEach((_,i)=>sessionStorage.removeItem('preview:neonCardComicReaderV1:'+c.id+':'+i)));
             location.reload();
         };
