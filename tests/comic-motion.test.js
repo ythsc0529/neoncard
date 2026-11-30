@@ -199,11 +199,14 @@ test('skill visuals distinguish damage, restoration, protection, summons and uti
     }
 });
 
-test('planet, vehicle and mahjong summons receive distinct comic cut-ins', async () => {
+test('planet, vehicle and mahjong summons wait for the actual card before playing their distinct scenes', async () => {
     const { context:c, clock, document } = setup();
     vm.runInContext(read('js/ui/signatureMotion.js'), c);
     for (const [category, theme] of [['planet','planet'],['vehicle','vehicle'],['mahjong','mahjong']]) {
-        const action = c.ComicMotion.combat({ attacker:{name:'召喚者'}, kind:'skill', skill:{name:'召喚',effect:{type:'summon_category',category}} });
+        const before = document.body.children.length;
+        await c.ComicMotion.combat({ attacker:{name:'召喚者'}, kind:'skill', skill:{name:'召喚',effect:{type:'summon_category',category}} });
+        assert.equal(document.body.children.length, before);
+        const action = c.window.SignatureMotion.preview(theme, { name: '實際召喚角色' });
         await new Promise(setImmediate);
         const layer = document.body.children.at(-1);
         assert.equal(layer.className, `signature-scene signature-${theme}`);

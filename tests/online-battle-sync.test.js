@@ -90,7 +90,7 @@ test('普攻先送出指令、完成結算再送狀態；傳送失敗時不會�
         const packets = [];
         let disconnects = 0;
         const state = {
-            mode: 'online', type: 'pvp', phase: 'battle', currentPlayer: 1, turnCount: 1,
+            mode: 'online', type: 'pvp', phase: 'battle', winner: null, currentPlayer: 1, turnCount: 1,
             player1: { battleCard: { hp: 100 }, standbyCards: [] },
             player2: { battleCard: { hp: 100 }, standbyCards: [] },
             checkWin() { return false; },

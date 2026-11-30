@@ -78,15 +78,22 @@
     <script src="js/ui/comicMotion.js?v=ink2"></script>
 </head>
 <body data-page="player">
+    <script>
+        // The battle overlay supplies the single return control.
+        if (new URLSearchParams(location.search).get('fromBattle') === '1' && window.parent !== window) {
+            document.body.classList.add('from-battle');
+        }
+    </script>
+    <style>.from-battle .player-back-link { display: none !important; }</style>
     <div id="pgLoading" class="pg-loading">載入中...</div>
     <div id="pgError" class="pg-error" style="display:none;">
         <div style="font-size:3rem;margin-bottom:16px;">😶</div>
         <div id="pgErrorMsg" style="font-size:1rem;">找不到玩家</div>
-        <a href="javascript:history.back()" style="color:var(--neon-cyan);text-decoration:none;font-size:0.9rem;margin-top:12px;display:inline-block;">← 返回</a>
+        <a href="javascript:history.back()" class="player-back-link" style="color:var(--neon-cyan);text-decoration:none;font-size:0.9rem;margin-top:12px;display:inline-block;">← 返回</a>
     </div>
 
     <div class="player-page" id="playerPage" style="display:none;">
-        <div class="player-page-header"><a href="javascript:history.back()" class="back-btn">← 返回</a><div><span class="profile-eyebrow">NEONCARD / PLAYER FILE</span><h1>玩家檔案</h1><p>認識對手，也找到下一位隊友。</p></div><span class="player-header-symbol" aria-hidden="true">★</span></div>
+        <div class="player-page-header"><a href="javascript:history.back()" class="back-btn player-back-link">← 返回</a><div><span class="profile-eyebrow">NEONCARD / PLAYER FILE</span><h1>玩家檔案</h1><p>認識對手，也找到下一位隊友。</p></div><span class="player-header-symbol" aria-hidden="true">★</span></div>
 
         <div class="glass hero-card">
             <div class="hero-identity">
@@ -222,7 +229,7 @@
                 const isWin = m.result === 'win';
                 const timeStr = formatTimeAgo(m.timestamp);
                 const modeLabel = getModeLabel(m.mode);
-                const opponentUrl = `player.html?uid=${m.opponentUid}`;
+                const opponentUrl = `player.html?uid=${encodeURIComponent(m.opponentUid)}${document.body.classList.contains('from-battle') ? '&fromBattle=1' : ''}`;
 
                 return `
                     <div class="match-item">

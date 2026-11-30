@@ -614,15 +614,24 @@ const Animations = {
 
     // Card draw sequence
     async drawCards(cards, options = {}) {
-        if (cards?.length === 1 && options.signature !== false && window.SignatureMotion?.event) {
-            const card = cards[0];
-            const tags = card.tags || [];
-            const name = card.name;
-            const kind = tags.includes('robot_part') ? 'robotParts'
+        if (!cards?.length) return;
+        const motion = window.SignatureMotion;
+        let kind = options.scene || motion?.cardRevealKind?.(options.source, options.skill);
+        if (!kind && cards.length === 1 && options.signature !== false) {
+            const { name, tags = [] } = cards[0];
+            kind = tags.includes('robot_part') ? 'robotParts'
                 : /摩托車/.test(name) ? 'motorcycle'
                 : ['籃球', '足球', '排球', '羽球', '高爾夫球', '撞球'].includes(name) ? 'ball'
-                : tags.includes('tea') || /茶$/.test(name) ? 'tea' : null;
-            if (kind) await window.SignatureMotion.event(kind, { name });
+                : tags.includes('tea') || /茶$/.test(name) ? 'tea'
+                : tags.includes('planet') ? 'planet'
+                : tags.includes('mahjong') ? 'mahjong'
+                : tags.includes('vehicle') || (typeof VEHICLES !== 'undefined' && VEHICLES.includes(name)) ? 'vehicle' : null;
+        }
+        if (kind && motion?.event && motion.scenes?.[kind]) {
+            if (typeof TutorialSystem !== 'undefined' && TutorialSystem.isActive) TutorialSystem.checkTrigger('onDrawCards');
+            await motion.event(kind, { ...options.data, name: cards.map(card => card.name).join('・') });
+            if (typeof TutorialSystem !== 'undefined' && TutorialSystem.isActive) TutorialSystem.onActionCompleted('draw_revealed');
+            return;
         }
         return new Promise(resolve => {
             if (!cards?.length) { resolve(); return; }
@@ -1047,6 +1056,10 @@ function _computeMVP() {
         opponent: getMVP(oppKey)
     };
 }
+
+// Global lexical bindings are not window properties. Both access paths must use
+// the same animation system, including passive effects and online callbacks.
+window.Animations = Animations;
 
 // Initialize on load
 document.addEventListener('DOMContentLoaded', () => Animations.init());

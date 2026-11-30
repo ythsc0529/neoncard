@@ -873,8 +873,7 @@ const GameState = {
                             const ownerKey = this.player1.battleCard === card || this.player1.standbyCards.includes(card) ? 'player1' : 'player2';
                             this[ownerKey].standbyCards.push(inst);
                             this.addLog(`${card.name} 被動 [${card.passive.name}]：召喚了 ${effect.target}`, 'skill');
-                            if (card.name === '巔峰' && trigger === 'on_death') await window.SignatureMotion?.event('injuryChain', { from: card.name, name: inst.name });
-                            await Animations.drawCards([inst]);
+                            await Animations.drawCards([inst], { scene: card.name === '巔峰' && trigger === 'on_death' ? 'injuryChain' : null, data: { from: card.name } });
                         }
                     }
                 }
@@ -1260,8 +1259,7 @@ const GameState = {
                         const inst = createCharacterInstance(itemChar);
                         this[ownerKey].standbyCards.push(inst);
                         this.addLog(`${card.name} 被動 [${card.passive.name}]：獲得了 ${item}`, 'skill');
-                        await window.SignatureMotion?.event('heroShop', { name: item });
-                        await Animations.drawCards([inst]);
+                        await Animations.drawCards([inst], { scene: 'heroShop' });
                     }
                 }
                 break;
@@ -1409,8 +1407,7 @@ const GameState = {
                         const inst = createCharacterInstance(smChar);
                         this[ownerKey].standbyCards.push(inst);
                         this.addLog(`${card.name} 被動 [${card.passive.name}]：召喚了 ${inst.name}`, 'skill');
-                        if (card.name === '魔王') await window.SignatureMotion?.event('demonCall', { name: inst.name });
-                        await Animations.drawCards([inst]);
+                        await Animations.drawCards([inst], { scene: card.name === '魔王' ? 'demonCall' : null });
                     }
                 }
                 break;
@@ -1467,12 +1464,6 @@ const GameState = {
                     }
                 }
                 break;
-            case 'self_kill_chance':
-                if (window.GameRandom() * 100 < effect.chance) {
-                    card.hp = 0;
-                    this.addLog(`${card.name} 根據被動效果自我毀滅了！`, 'damage');
-                }
-                break;
             case 'self_kill_scaling':
                 const drownC = card.resources.drown_chance || effect.base_chance;
                 if (window.GameRandom() * 100 < drownC) {
@@ -1501,8 +1492,7 @@ const GameState = {
                     const inst = createCharacterInstance(catChar);
                     this[catOwner].standbyCards.push(inst);
                     this.addLog(`${card.name} 被動 [${card.passive.name}]：召喚了 ${inst.name}`, 'skill');
-                    if (trigger === 'on_death' && effect.category === 'planet') await window.SignatureMotion?.event('planetDeath', { from: card.name, name: inst.name });
-                    await Animations.drawCards([inst]);
+                    await Animations.drawCards([inst], { scene: trigger === 'on_death' && effect.category === 'planet' ? 'planetDeath' : null, data: { from: card.name } });
                 }
                 break;
 
@@ -1845,8 +1835,7 @@ const GameState = {
                         const inst = createCharacterInstance(targetChar);
                         this[owner].standbyCards.push(inst);
                         this.addLog(`${card.name} 被動 [${card.passive.name}]：召喚了 ${inst.name}`, 'skill');
-                        if (card.name === '奧沙利文') await window.SignatureMotion?.event('snooker', { name: inst.name });
-                        await Animations.drawCards([inst], { signature: card.name !== '奧沙利文' });
+                        await Animations.drawCards([inst], { scene: card.name === '奧沙利文' ? 'snooker' : null });
                     }
                     break;
                 case 'summon_category': // 伽利略-天文天才 (summon_category action)

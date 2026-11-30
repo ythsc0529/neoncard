@@ -634,6 +634,7 @@ const BattleSystem = {
 
     // Execute skill effect
     async executeSkillEffect(attacker, defender, skill) {
+        const revealCards = (cards, options = {}) => Animations.drawCards(cards, { source: attacker, skill, ...options });
         const effect = skill.effect;
         if (!effect) return true;
 
@@ -960,11 +961,9 @@ const BattleSystem = {
                             GameState.addLog(`抽到了 ${instance.name}`, 'skill');
                         }
                     }
-                    if (attacker.name === '大吉') await window.SignatureMotion?.event('v10TeaDraw', { name: GameState[ownerP].standbyCards.slice(teaStart).map(card => card.name).join('・') || '未抽到茶牌' });
-                    if (window.Animations && window.Animations.drawCards) {
-                        const lastCards = GameState[ownerP].standbyCards.slice(-effect.count);
-                        window.Animations.drawCards(lastCards);
-                    }
+                    const teaCards = GameState[ownerP].standbyCards.slice(teaStart);
+                    if (teaCards.length) await revealCards(teaCards);
+                    else if (attacker.name === '大吉') await window.SignatureMotion?.event('v10TeaDraw', { name: '未抽到茶牌' });
                     break;
                 case 'poison':
                 case 'burn':
@@ -1031,8 +1030,7 @@ const BattleSystem = {
                     }
                     if (drawnItems.length > 0) {
                         GameState.addLog(`抽到 ${drawnItems.map(c => c.name).join(', ')}`, 'skill');
-                        if (attacker.name === '周瑜' && skill.name === '妙計') await window.SignatureMotion?.event('v10ZhouDraw', { name: drawnItems[0].name });
-                        await Animations.drawCards(drawnItems);
+                        await revealCards(drawnItems);
                     } else if (attacker.name === '周瑜' && skill.name === '妙計') {
                         await window.SignatureMotion?.event('v10ZhouDraw', { name: '未抽到牌' });
                     }
@@ -1049,10 +1047,8 @@ const BattleSystem = {
                         const inst = createCharacterInstance(ch);
                         GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                         GameState.addLog(`召喚了 ${inst.name}！`, 'skill');
-                        if (['殘骸', '半殘', '重傷'].includes(attacker.name) && ['半殘', '重傷', '受傷'].includes(inst.name)) {
-                            await window.SignatureMotion?.event('injuryChain', { from: attacker.name, name: inst.name });
-                        }
-                        await Animations.drawCards([inst]);
+                        const injury = ['殘骸', '半殘', '重傷'].includes(attacker.name) && ['半殘', '重傷', '受傷'].includes(inst.name);
+                        await revealCards([inst], { scene: injury ? 'injuryChain' : null, data: { from: attacker.name } });
                     }
                     break;
                 case 'summon_category':
@@ -1061,8 +1057,7 @@ const BattleSystem = {
                         const inst = createCharacterInstance(categoryChar);
                         GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                         GameState.addLog(`獲得 ${inst.name}！`, 'skill');
-                        if (attacker.name === '機器母巢') await window.SignatureMotion?.event('machineNest', { name: inst.name });
-                        await Animations.drawCards([inst], { signature: attacker.name !== '機器母巢' });
+                        await revealCards([inst]);
                     }
                     break;
                 case 'summon_mahjong_choice':
@@ -1114,7 +1109,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(chosenMahjong);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`作牌獲得了 ${inst.name}！`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
                     }
                     break;
@@ -1130,7 +1125,7 @@ const BattleSystem = {
                     }
                     if (mults.length > 0) {
                         GameState.addLog(`召喚了 ${mults.length} 個 ${effect.target}！`, 'skill');
-                        await Animations.drawCards(mults);
+                        await revealCards(mults);
                     }
                     break;
 
@@ -1539,7 +1534,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(tea);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`獲得 ${inst.name}！`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
                     }
                     break;
@@ -1632,7 +1627,7 @@ const BattleSystem = {
                         const inst = createCharacterInstance(summonCatChar);
                         GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                         GameState.addLog(`獲得 ${inst.name}！`, 'skill');
-                        await Animations.drawCards([inst]);
+                        await revealCards([inst]);
                     }
                     await this.applyDamage(attacker, defender, effect.damage);
                 case 'buff_next_attack': // 狗狗肉摩托車-音樂, 講晚安-薯條
@@ -1652,7 +1647,7 @@ const BattleSystem = {
                         const inst = createCharacterInstance(summonTarget);
                         GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                         GameState.addLog(`召喚了 ${inst.name}！`, 'skill');
-                        await Animations.drawCards([inst]);
+                        await revealCards([inst]);
                     }
                     break;
                 case 'summon_multiple': // 奧本海默-質能守恆
@@ -1667,7 +1662,7 @@ const BattleSystem = {
                     }
                     if (summonsList.length > 0) {
                         GameState.addLog(`召喚了 ${summonsList.length} 個 ${effect.target}！`, 'skill');
-                        await Animations.drawCards(summonsList);
+                        await revealCards(summonsList);
                     }
                     break;
                 case 'damage_scaling_chance': // 二肆八六, 婕媞
@@ -1817,7 +1812,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(motoChar);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`召喚了 ${inst.name}！`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
                     } else {
                         GameState.addLog('召喚失敗', 'status');
@@ -1837,7 +1832,7 @@ const BattleSystem = {
                     }
                     if (summons.length > 0) {
                         GameState.addLog(`召喚了 ${summons.length} 個 ${effect.target}！`, 'skill');
-                        await Animations.drawCards(summons);
+                        await revealCards(summons);
                     }
                     break;
                 case 'summon_category': // 單車-單車變摩托
@@ -1846,7 +1841,7 @@ const BattleSystem = {
                         const inst = createCharacterInstance(catChar);
                         GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                         GameState.addLog(`召喚了 ${inst.name}！`, 'skill');
-                        await Animations.drawCards([inst]);
+                        await revealCards([inst]);
                     } else {
                         GameState.addLog('沒有可召喚的角色', 'status');
                     }
@@ -1858,7 +1853,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(chanceCatChar);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`召喚了 ${inst.name}！`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
                     } else {
                         GameState.addLog('召喚失敗', 'status');
@@ -1881,7 +1876,7 @@ const BattleSystem = {
                     }
                     if (drawnCards.length > 0) {
                         GameState.addLog(`抽到 ${drawnCards.map(c => c.name).join(', ')}`, 'skill');
-                        await Animations.drawCards(drawnCards);
+                        await revealCards(drawnCards);
                     }
                     break;
                 case 'summon_random_ball': // 體育生-運動時間
@@ -1891,7 +1886,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(ballChar);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`召喚了 ${inst.name}！`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
                     } else {
                         GameState.addLog('召喚失敗', 'status');
@@ -1906,14 +1901,14 @@ const BattleSystem = {
                             const inst = createCharacterInstance(drChar);
                             GameState.addToStandby(dbmOwner, inst);
                             GameState.addLog(`抽到 ${inst.name}！`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                             if (drChar.rarity === 'MYTHIC') {
                                 const bonusChar = drawRandomCharacter(null, dbmPool);
                                 if (bonusChar) {
                                     const bonusInst = createCharacterInstance(bonusChar);
                                     GameState.addToStandby(dbmOwner, bonusInst);
                                     GameState.addLog(`神話牌！額外抽到 ${bonusInst.name}！`, 'skill');
-                                    await Animations.drawCards([bonusInst]);
+                                    await revealCards([bonusInst]);
                                 }
                             }
                         }
@@ -1973,7 +1968,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(ch);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`召喚了 ${inst.name}！`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
 
                         // Steve Jobs shield update
@@ -1997,7 +1992,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(summonTarget);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`${attacker.name} 消耗 ${effect.cost} ${effect.resource} 召喚了 ${inst.name}！`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
                         if (effect.self_destroy) {
                             attacker.hp = 0;
@@ -2040,7 +2035,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(catChar);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`成功召喚 ${inst.name}`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
                     }
                     break;
@@ -2078,7 +2073,7 @@ const BattleSystem = {
                     }
                     if (drawResDrawn.length > 0) {
                         GameState.addLog(`${attacker.name} 抽了 ${drawResDrawn.length} 張牌`, 'skill');
-                        await Animations.drawCards(drawResDrawn);
+                        await revealCards(drawResDrawn);
                     }
                     break;
                 case 'transform_to_enemy_standby':
@@ -2127,8 +2122,7 @@ const BattleSystem = {
                         const clone = createCharacterInstance(getCharacterByName(target.name));
                         GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', clone);
                         GameState.addLog(`複製了 ${target.name}！`, 'skill');
-                        if (attacker.name === '影印機') await window.SignatureMotion?.event('photocopy', { name: target.name });
-                        await Animations.drawCards([clone]);
+                        await revealCards([clone]);
                     }
                     break;
                 case 'clear_enemy_effects':
@@ -2377,7 +2371,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(targetChar);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`召喚了 ${inst.name}`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
                         attacker.resources.summon_chance = effect.base_chance;
                         if (attacker.name === '教宗' || effect.target === '被信仰之人') {
@@ -2540,7 +2534,7 @@ const BattleSystem = {
                             }
                         }
                         if (deDrawn.length > 0) {
-                            await Animations.drawCards(deDrawn);
+                            await revealCards(deDrawn);
                         }
                     }
                     break;
@@ -2552,7 +2546,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(gc);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`抽到了 ${inst.name}`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
                         if (effect.damage) {
                             await this.applyDamage(attacker, defender, effect.damage);
@@ -2645,7 +2639,7 @@ const BattleSystem = {
                                 const inst = createCharacterInstance(dC);
                                 GameState.addToStandby(drOwner, inst);
                                 GameState.addLog(`${attacker.name} 抽到了 ${inst.name}`, 'skill');
-                                await Animations.drawCards([inst]);
+                                await revealCards([inst]);
                             }
                         }
                         if (effect.resource && effect.value) {
@@ -2737,7 +2731,7 @@ const BattleSystem = {
                             const spInst = createCharacterInstance(spChar);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', spInst);
                             GameState.addLog(`${attacker.name} 召喚了 ${effect.target}`, 'skill');
-                            await Animations.drawCards([spInst], { signature: attacker.name !== '堯冥' });
+                            await revealCards([spInst]);
                         }
                     }
                     break;
@@ -2829,7 +2823,7 @@ const BattleSystem = {
                                 const inst = createCharacterInstance(dC);
                                 GameState[loopOwnerKey].standbyCards.push(inst);
                                 GameState.addLog(`抽到了 ${inst.name}`, 'skill');
-                                await Animations.drawCards([inst]);
+                                await revealCards([inst]);
                                 keepDrawing = (inst.rarity === 'COMMON');
                             } else {
                                 keepDrawing = false;
@@ -2940,7 +2934,7 @@ const BattleSystem = {
                                 const inst = createCharacterInstance(suibian);
                                 GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                                 GameState.addLog('獲得隨便你：召喚了隨便你', 'skill');
-                                await Animations.drawCards([inst]);
+                                await revealCards([inst]);
                             }
                             break;
                     }
@@ -2960,7 +2954,7 @@ const BattleSystem = {
                             const inst = createCharacterInstance(summonChar);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`召喚了 ${inst.name}！`, 'skill');
-                            await Animations.drawCards([inst]);
+                            await revealCards([inst]);
                         }
                     } else {
                         GameState.addLog('召喚失敗', 'status');

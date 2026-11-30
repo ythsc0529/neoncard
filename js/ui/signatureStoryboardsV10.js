@@ -132,6 +132,7 @@
     };
     const originalCombat = motion.combat.bind(motion);
     motion.combat = ({ attacker, defender, skill }) => {
+        if (motion.cardRevealKind?.(attacker, skill)) return Promise.resolve();
         const key = `${attacker?.name}/${skill?.name}`;
         // These reveal a rolled result or a randomly selected card after the effect resolves.
         if (['周瑜/妙計','大吉/大吉領紅茶','小偷/偷','豬自清/橘子',

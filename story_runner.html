@@ -600,6 +600,7 @@
     <link rel="stylesheet" href="css/comic-ui.css?v=ink2">
     <link rel="stylesheet" href="css/comic-motion.css?v=ink2">
     <script src="js/ui/comicMotion.js?v=ink2"></script>
+    <link rel="stylesheet" href="css/chronicle.css?v=4">
 </head>
 
 <body data-page="story_runner">
@@ -668,7 +669,11 @@
 
     <!-- Scripts -->
     <script src="js/data/story.js"></script>
+    <script src="js/data/chronicle.js?v=4"></script>
+    <script src="js/ui/chronicleArt.js?v=4"></script>
+    <script src="js/ui/chronicleReader.js?v=4"></script>
     <script>
+        if (!ChronicleReader.mount()) {
         // ── State ──────────────────────────────────────────────────
         let currentChapterId = localStorage.getItem('story_current_chapter');
         let currentNodeIndex = parseInt(localStorage.getItem('story_current_node'), 10);
@@ -892,6 +897,10 @@
         });
 
         if (node) renderDialogue();
+        // Inline legacy controls remain available to chapters not yet adapted.
+        window.nextDialogue = nextDialogue;
+        window.skipDialogue = skipDialogue;
+        }
     </script>
 </body>
 

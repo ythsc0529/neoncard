@@ -142,9 +142,20 @@
     }
     global.SignatureMotion = {
         scenes, skillKind, evolutionKind,
+        cardRevealKind(attacker, skill) {
+            return {
+                '堯冥/打籃球': 'basketball', '阿福/呼叫增援': 'alfred',
+                '周瑜/呼喚': 'v10ZhouCall', '周瑜/妙計': 'v10ZhouDraw',
+                '大吉/大吉領紅茶': 'v10TeaDraw', '李白/要是能重來': 'v10LiReturn',
+                '機器母巢/生產': 'machineNest', '影印機/複印': 'photocopy',
+                '莫那魯道/上吊': 'v10MonaSacrifice', '奧本海默/質能守恆': 'v10OppenEnergy'
+            }[`${attacker?.name}/${skill?.name}`] || null;
+        },
         combat({ attacker, skill }) {
             const kind = skillKind(attacker, skill);
-            return kind ? enqueue(kind, { name: skill?.effect?.target || (kind === 'planet' || kind === 'vehicle' ? '待揭曉' : skill?.name) }) : null;
+            // Summon storyboards run only once the actual card has been selected.
+            if (['planet', 'vehicle', 'mahjong'].includes(kind)) return Promise.resolve();
+            return kind ? enqueue(kind, { name: skill?.effect?.target || skill?.name }) : null;
         },
         replacement({ outgoing, incoming }) { return enqueue('replacement', { outgoing: outgoing?.name, incoming: incoming?.name }); },
         evolution({ from, to }) { return enqueue(evolutionKind(to), { from, to }); },

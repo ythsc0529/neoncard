@@ -303,10 +303,9 @@ test('every requested character action owns a distinct storyboard and routes to 
     const called = [];
     motion.preview = (kind, data) => { called.push({ kind, data }); return Promise.resolve(); };
     const routes = [
-        ['堯冥', '打籃球', 'basketball'], ['勇者', '鍛鍊', 'heroSword'], ['勇者', '防禦', 'heroShield'],
+        ['勇者', '鍛鍊', 'heroSword'], ['勇者', '防禦', 'heroShield'],
         ['勇者', '跑步', 'heroShoes'], ['麥狄', '麥狄時刻', 'mady'], ['巔峰', '全盛時期', 'peak'],
         ['概率學', '概率為0', 'probabilityZero'],
-        ['阿福', '呼叫增援', 'alfred'],
         ['灰塵', '過敏', 'dustAllergy'], ['撞球', '炸杆', 'snookerBreak']
     ];
     for (const [name, skill, kind] of routes) {
@@ -314,7 +313,7 @@ test('every requested character action owns a distinct storyboard and routes to 
         assert.equal(called.at(-1).kind, kind, `${name}/${skill}`);
     }
     const prior = called.length;
-    for (const [name, skill] of [['概率學', '概率學概論'], ['概率學', '概率為100'], ['愛因斯坦', '布朗運動']])
+    for (const [name, skill] of [['概率學', '概率學概論'], ['概率學', '概率為100'], ['愛因斯坦', '布朗運動'], ['堯冥', '打籃球'], ['阿福', '呼叫增援']])
         await motion.combat({ attacker: { name }, skill: { name: skill, effect: {} } });
     assert.equal(called.length, prior, 'random skills wait for their gameplay results');
     const keys = ['motorcycle', 'robotParts', 'ball', 'tea', 'dustAllergy', 'planetDeath', 'basketball', 'photocopy',
@@ -544,7 +543,7 @@ test('巔峰 death can summon 殘骸 and play the injury chain', async () => {
     const events = [];
     const context = vm.createContext({
         window: { GameRandom: () => 0, SignatureMotion: { event: async (...args) => events.push(args) } },
-        Animations: { drawCards: async () => {} },
+        Animations: { drawCards: async (cards, options) => events.push([options.scene, { ...options.data, name: cards[0].name }]) },
         getCharacterByName: name => ({ name, hp: 40, atk: 5 }),
         createCharacterInstance: data => ({ ...data }), console
     });
@@ -577,7 +576,8 @@ test('opening an opponent profile leaves the battle document mounted', () => {
     vm.runInContext(code + '\nglobalThis.openProfile = openBattleProfile;', context);
     context.openProfile('opponent/1');
     assert.equal(added.length, 1);
-    assert.equal(added[0].children[1].src, 'player.html?uid=opponent%2F1');
+    assert.equal(added[0].children[1].src, 'player.html?uid=opponent%2F1&fromBattle=1');
+    assert.equal(added[0].children[0].textContent, '← 返回對戰');
     assert.equal(context.GameState, battle);
     added[0].children[0].listeners.click();
     assert.equal(added[0].removed, true);

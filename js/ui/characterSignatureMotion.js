@@ -56,6 +56,7 @@
         '灰塵/過敏': 'dustAllergy', '撞球/炸杆': 'snookerBreak'
     };
     motion.combat = ({ attacker, defender, skill }) => {
+        if (motion.cardRevealKind?.(attacker, skill)) return Promise.resolve();
         // These scenes reveal the real roll after the gameplay result is known.
         if ((attacker?.name === '周接輪' && skill?.name === '蕭邦的夜曲') ||
             (attacker?.name === '概率學' && ['概率學概論', '概率為100'].includes(skill?.name)) ||

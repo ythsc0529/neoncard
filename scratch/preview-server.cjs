@@ -16,18 +16,63 @@ window.UserProfile = { getProfile:async()=>structuredClone(fixtureProfile), upda
 window.NotificationManager = { refresh(){}, update(){}, init(){} };
 window.SoundManager = { play(){}, init(){} };
 </script>`;
-function preview(name, mobile) {
+function preview(name, mobile, searchParams = new URLSearchParams()) {
     let html = fs.readFileSync(path.join(root, name + '.html'), 'utf8');
-    const allowInline = ['characters','team','strategy','missions','story_menu','redeem'].includes(name);
+    const originalHtml = html;
+    const allowInline = ['characters','team','strategy','missions','story_menu','story_runner','redeem'].includes(name);
     html = html.replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, (tag, attrs) => {
         const src = attrs.match(/src="([^"]+)"/)?.[1];
-        if (!src) return allowInline ? tag : '';
-        return /^(js\/data\/|js\/theme|js\/ui\/(comicMotion|shop|trial|pass))/.test(src) ? tag : '';
+        if (!src) return allowInline || name === 'player' && tag.includes("get('fromBattle')") ? tag : '';
+        return /^(js\/data\/|js\/theme|js\/ui\/(chronicleArt|chronicleReader|chronicleMenu|comicMotion|signatureMotion|characterSignatureMotion|signatureStoryboards|shop|trial|pass))/.test(src) ? tag : '';
     });
     html = html.replace('<head>', '<head><base href="/">' + mock);
+    if (name === 'story_menu' || name === 'story_runner') {
+        // Preview progress is isolated from the player's real local/cloud progress.
+        html = html.replace('<script src="js/data/story.js"></script>', `<script src="js/data/story.js"></script><script>
+            getStoryProgress = function() {
+                let progress;
+                try { progress = JSON.parse(sessionStorage.getItem('preview:storyProgress')); } catch {}
+                if(!progress?.unlockedNodes || !progress?.completedNodes) progress={unlockedNodes:{},completedNodes:{}};
+                const fixture=${JSON.stringify(['fresh','reading','finished'].includes(searchParams.get('storyState')) ? searchParams.get('storyState') : 'open')};
+                if(fixture==='fresh') return {unlockedNodes:{main_1_0:true},completedNodes:{}};
+                if(fixture==='reading' || fixture==='finished') {
+                    progress={unlockedNodes:{},completedNodes:{}};
+                    STORY_CHAPTERS.filter(c=>c.type==='main').forEach((c,ci)=>c.nodes.forEach((_,i)=>{
+                        if(fixture==='finished'||ci<2){progress.unlockedNodes[c.id+'_'+i]=true;progress.completedNodes[c.id+'_'+i]=true;}
+                        if(fixture==='reading'&&ci===2&&i<2){progress.unlockedNodes[c.id+'_'+i]=true;if(i===0)progress.completedNodes[c.id+'_'+i]=true;}
+                    }));
+                    return progress;
+                }
+                STORY_CHAPTERS.filter(c=>window.Chronicle?.chapters[c.id]).forEach(c=>c.nodes.forEach((_,i)=>progress.unlockedNodes[c.id+'_'+i]=true));
+                return progress;
+            };
+            saveStoryProgress = function(progress) {
+                const updated=new Set(STORY_CHAPTERS.filter(c=>window.Chronicle?.chapters[c.id]).map(c=>c.id));
+                for(const id of Object.keys(progress.unlockedNodes)) if(!updated.has(id.slice(0,id.lastIndexOf('_')))) delete progress.unlockedNodes[id];
+                sessionStorage.setItem('preview:storyProgress',JSON.stringify(progress));
+            };
+        </script>`);
+    }
     const isMain = name === 'index';
     let boot = `document.querySelectorAll('#pageLoading,#resourcePreloader,#privacyModal,#authOverlay,#pgLoading').forEach(el=>el.style.display='none');
         document.querySelectorAll('#mainMenu,#shopPage,#trialPage,#passPage,#teamPage,#missionsPage,#playerPage,#profilePage').forEach(el=>el.style.display='block');`;
+    if (name === 'story_menu') boot += `
+        const trialBar=document.createElement('div');
+        trialBar.style.cssText='padding:12px 18px;background:#f3c644;color:#171717;border-bottom:3px solid #171717;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;font-size:14px';
+        trialBar.innerHTML='<span>本機漫畫試讀 · 收錄 '+STORY_CHAPTERS.filter(c=>window.Chronicle?.chapters[c.id]).length+' 話</span><button type="button" style="padding:7px 10px;border:2px solid #171717;background:#fffdf7;color:#171717;font:inherit;cursor:pointer">重置試讀進度</button>';
+        const fixtureSelect=document.createElement('select');
+        fixtureSelect.setAttribute('aria-label','試讀情境');
+        fixtureSelect.style.cssText='max-width:100%;padding:7px;border:2px solid #171717;background:#fffdf7;font:inherit';
+        fixtureSelect.innerHTML='<option value="open">全部開放</option><option value="fresh">首次閱讀</option><option value="reading">閱讀中</option><option value="finished">全部讀畢</option>';
+        fixtureSelect.value=new URLSearchParams(location.search).get('storyState')||'open';
+        fixtureSelect.onchange=()=>{const target=new URL(location.href);target.searchParams.set('storyState',fixtureSelect.value);location.href=target.href;};
+        trialBar.appendChild(fixtureSelect);
+        trialBar.querySelector('button').onclick=()=>{
+            sessionStorage.removeItem('preview:storyProgress');
+            STORY_CHAPTERS.filter(c=>window.Chronicle?.chapters[c.id]).forEach(c=>c.nodes.forEach((_,i)=>sessionStorage.removeItem('preview:neonCardComicReaderV1:'+c.id+':'+i)));
+            location.reload();
+        };
+        document.body.prepend(trialBar);`;
     if (isMain) boot += `document.getElementById('statsCard').classList.remove('hidden');document.getElementById('mainMenuRankName').textContent='骸 II';`;
     if (name === 'profile') boot += `
         document.getElementById('nameDisplay').textContent='墨線玩家';
@@ -61,8 +106,26 @@ function preview(name, mobile) {
     `;
     if (name === 'shop') boot += `const testBtn=document.createElement('button');testBtn.className='btn';testBtn.textContent='預覽十連動畫（測試資料）';testBtn.onclick=()=>showGachaModal(Array.from({length:10},(_,i)=>({name:['戰士','醫生','魔眼','伊魯帕恩'][i%4],rarity:i===9?'MYTHIC':i===8?'LEGENDARY':i%2?'RARE':'COMMON',type:'char',isDupe:i<3})));document.getElementById('shopPage').prepend(testBtn);`;
     if (name === 'game') {
-        html = html.replace('</head>', '<script src="js/ui/animations.js"></script></head>');
+        html = html.replace('</head>', '<script src="js/core/gameState.js"></script><script src="js/ui/animations.js"></script></head>');
+        const profileCode = originalHtml.slice(originalHtml.indexOf('function openBattleProfile(uid)'), originalHtml.indexOf('function viewMyProfile()')).replace('`player.html?uid=', '`/preview/player.html?uid=');
+        const surrenderCode = originalHtml.slice(originalHtml.indexOf('function surrenderBattle()'), originalHtml.indexOf('let isProcessing = false;', originalHtml.indexOf('function surrenderBattle()')));
         boot += `document.querySelectorAll('.modal-overlay,#selectionPhase,#loadingScreen').forEach(el=>el.classList.add('hidden'));
+        document.getElementById('battleContainer').style.display='';
+        Object.assign(GameState,{phase:'battle',mode:'classic',type:'pve',winner:null,currentPlayer:1,turnCount:8});
+        GameState.player1.name='墨線玩家';GameState.player2.name='練習電腦';
+        document.getElementById('player1Area').classList.add('active-turn');
+        document.getElementById('mobileToggleBtn').onclick=()=>document.getElementById('battleContainer').classList.toggle('show-opponent-mobile');
+        let isProcessing=false;
+        function getLocalPlayerKey(){return 'player1'}
+        function updateUI(){document.getElementById('surrenderBtn').disabled=GameState.phase!=='battle'}
+        function updateBattleLog(){document.getElementById('battleLog').textContent=GameState.battleLog.map(entry=>entry.message).join('\\n')}
+        ${profileCode}
+        ${surrenderCode}
+        window.surrenderBattle=surrenderBattle;
+        document.getElementById('p1Name').onclick=()=>openBattleProfile('preview-only');
+        document.getElementById('p2Name').onclick=()=>openBattleProfile('NPC_preview');
+        const surrenderBtn=document.getElementById('surrenderBtn');surrenderBtn.classList.remove('hidden');
+        Animations.victory=async name=>{document.getElementById('turnIndicator').textContent='投降：'+name+' 勝利';};
         const bar=document.createElement('div');bar.style.cssText='position:relative;z-index:10000;display:flex;gap:12px;padding:12px';
         const p1=document.getElementById('p1BattleCard'),p2=document.getElementById('p2BattleCard');
         for(const [name,type] of [['普通攻擊',null],['烈焰斬','damage'],['生命復甦','heal'],['鋼鐵壁壘','shield'],['夥伴召喚','summon']]){
@@ -70,7 +133,12 @@ function preview(name, mobile) {
         }document.body.prepend(bar);`;
     }
     html = html.replace('</body>', `<script>document.addEventListener('DOMContentLoaded',()=>{${boot}});</script></body>`);
-    if (mobile) return `<!doctype html><html><head><title>390px / ${name}</title><style>body{margin:0;height:100vh;overflow:hidden;background:#ccc;display:grid;place-items:start center}iframe{width:390px;height:min(844px,100vh);border:0}</style></head><body><iframe src="/preview/${name}.html" title="Mobile preview"></iframe></body></html>`;
+    if (mobile) {
+        const innerParams = new URLSearchParams();
+        for (const key of ['chapter','node','storyState']) if (searchParams.has(key)) innerParams.set(key,searchParams.get(key));
+        const query = innerParams.size ? '?' + innerParams.toString().replaceAll('&','&amp;') : '';
+        return `<!doctype html><html><head><title>390px / ${name}</title><style>body{margin:0;height:100vh;overflow:hidden;background:#ccc;display:grid;place-items:start center}iframe{width:min(390px,100vw);height:min(844px,100vh);border:0}</style></head><body><iframe src="/preview/${name}.html${query}" title="Mobile preview"></iframe></body></html>`;
+    }
     return html;
 }
 http.createServer((req,res) => {
@@ -95,7 +163,7 @@ http.createServer((req,res) => {
         }
         const match = url.pathname.match(/^\/preview\/(\w+)\.html$/);
         if (match && fs.existsSync(path.join(root,match[1]+'.html'))) {
-            res.setHeader('Content-Type','text/html; charset=utf-8'); return res.end(preview(match[1],url.searchParams.has('mobile')));
+            res.setHeader('Content-Type','text/html; charset=utf-8'); return res.end(preview(match[1],url.searchParams.has('mobile'),url.searchParams));
         }
         if (!/^\/(?:[\w-]+\.html|(?:css|js|pic|logo|audio|item_pic|race_pic|hao_pic)\/[^?]+)$/.test(url.pathname)) { res.writeHead(404); return res.end(); }
         const file = path.resolve(root,'.'+decodeURIComponent(url.pathname));
