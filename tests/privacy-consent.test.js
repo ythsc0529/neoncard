@@ -33,6 +33,7 @@ function makePage(agreedVersion) {
         localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
         location: { href: 'http://localhost/index.html' },
         setTimeout() {},
+        clearTimeout() {},
         window: {},
         AuthManager: { init() { authStarts++; }, onAuthChanged() {} },
         showScreen() {}

@@ -74,6 +74,16 @@ function preview(name, mobile, searchParams = new URLSearchParams()) {
         };
         document.body.prepend(trialBar);`;
     if (isMain) boot += `document.getElementById('statsCard').classList.remove('hidden');document.getElementById('mainMenuRankName').textContent='骸 II';`;
+    if (isMain && ['login', 'loading', 'error'].includes(searchParams.get('authState'))) {
+        const screenCode = originalHtml.slice(originalHtml.indexOf('function showScreen(screen)'), originalHtml.indexOf('function showMain(user, profile)'));
+        const errorCode = originalHtml.slice(originalHtml.indexOf('function showLoginError(message)'), originalHtml.indexOf('// ── App Init'));
+        const loginCode = originalHtml.slice(originalHtml.indexOf('async function handleGoogleSignIn()'), originalHtml.indexOf('// ── First-time Setup'));
+        boot += `${screenCode}\n${errorCode}\n${loginCode}
+            window.handleGoogleSignIn=handleGoogleSignIn;
+            AuthManager.signInWithGoogle=async()=>{throw new Error('瀏覽器阻擋了 Google 登入視窗。請允許此網站的彈出式視窗，再按一次「使用 Google 登入」。')};
+            showScreen(${JSON.stringify(searchParams.get('authState') === 'loading' ? 'loading' : 'login')});
+            ${searchParams.get('authState') === 'error' ? `showLoginError('讀取雲端帳戶逾時，請確認網路連線後按「重新載入」。既有遊戲進度不會被重設。');` : ''}`;
+    }
     if (name === 'profile') boot += `
         document.getElementById('nameDisplay').textContent='墨線玩家';
         document.getElementById('bioDisplay').textContent='喜歡用奇怪的組合打出漂亮的一局。歡迎一起挑戰！';
@@ -135,7 +145,7 @@ function preview(name, mobile, searchParams = new URLSearchParams()) {
     html = html.replace('</body>', `<script>document.addEventListener('DOMContentLoaded',()=>{${boot}});</script></body>`);
     if (mobile) {
         const innerParams = new URLSearchParams();
-        for (const key of ['chapter','node','storyState']) if (searchParams.has(key)) innerParams.set(key,searchParams.get(key));
+        for (const key of ['chapter','node','storyState','authState']) if (searchParams.has(key)) innerParams.set(key,searchParams.get(key));
         const query = innerParams.size ? '?' + innerParams.toString().replaceAll('&','&amp;') : '';
         return `<!doctype html><html><head><title>390px / ${name}</title><style>body{margin:0;height:100vh;overflow:hidden;background:#ccc;display:grid;place-items:start center}iframe{width:min(390px,100vw);height:min(844px,100vh);border:0}</style></head><body><iframe src="/preview/${name}.html${query}" title="Mobile preview"></iframe></body></html>`;
     }

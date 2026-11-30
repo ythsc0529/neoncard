@@ -38,7 +38,7 @@
     <script src="js/core/updater.js?v=play1"></script>
     <script src="js/core/resourceManifest.js"></script>
     <script src="js/core/resourceLoader.js"></script>
-    <script src="js/core/auth.js"></script>
+    <script src="js/core/auth.js?v=safari1"></script>
     <script src="js/core/userProfile.js"></script>
     <script src="js/core/rankedSystem.js"></script>
     <script src="js/core/titleManager.js"></script>
@@ -1554,6 +1554,8 @@
                 </svg>
                 使用 Google 登入
             </button>
+            <div id="loginStatus" role="status" aria-live="polite" hidden style="margin-top:18px;font-size:0.9rem;line-height:1.6;overflow-wrap:anywhere;"></div>
+            <button id="loginRetryBtn" type="button" class="btn hidden" style="margin-top:12px;" onclick="location.reload()">重新載入</button>
         </div>
     </div>
 
@@ -2071,6 +2073,23 @@
         const PRIVACY_POLICY_VERSION = "2026-11-23-r2";
         let privacyReadComplete = false;
 
+        function showLoginError(message) {
+            showScreen('login');
+            const status = document.getElementById('loginStatus');
+            status.textContent = message;
+            status.hidden = false;
+            document.getElementById('loginRetryBtn').classList.remove('hidden');
+        }
+
+        // Do not leave a restored account on an empty screen if a cloud read stalls.
+        function waitForLoginProfile(request) {
+            let timer;
+            const timeout = new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error('讀取雲端帳戶逾時，請確認網路連線後按「重新載入」。既有遊戲進度不會被重設。')), 15000);
+            });
+            return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
+        }
+
         // ── App Init ──────────────────────────────────────────────────
         async function startAppAfterLoading() {
             if (isAppStarted) return;
@@ -2101,43 +2120,69 @@
                 window.Updater.checkVersion();
             }
 
-            AuthManager.init();
-            AuthManager.onAuthChanged(async (user) => {
-                if (user) {
-                    let profile = await UserProfile.getProfile(user.uid);
-                    if (!profile && typeof UserProfile.getLastProfileError === 'function' && UserProfile.getLastProfileError()) {
-                        await new Promise(resolve => setTimeout(resolve, 800));
-                        profile = await UserProfile.getProfile(user.uid);
-                    }
-
-                    if (!profile && typeof UserProfile.getLastProfileError === 'function' && UserProfile.getLastProfileError()) {
-                        console.error('[Auth] Profile load failed; blocking first-time setup to protect existing progress.', UserProfile.getLastProfileError());
-                        alert('無法讀取雲端帳戶資料，為了避免覆蓋既有進度，暫時不會建立新帳號。請確認網路連線後重新開啟 App 或再試一次 Google 登入。');
-                        showScreen('login');
-                        return;
-                    }
-
-                    // 檢查是否有排位中離標記
-                    if (localStorage.getItem('inRankedMatchOngoing') === 'true' && profile && profile.ranked) {
-                        const result = typeof RankedSystem !== 'undefined' ? RankedSystem.penalizeLeave(profile.ranked) : null;
-                        if (result) {
-                            profile.ranked = result.ranked;
-                            await UserProfile.updateRanked(user.uid, result.ranked);
-                            alert('系統偵測到您在先前的排位賽中途斷線或離開。\n\n' + result.description);
+            showScreen('loading');
+            const authTimer = setTimeout(() => {
+                showLoginError('登入狀態讀取逾時，請確認網路連線後按「重新載入」，或再次使用 Google 登入。');
+            }, 15000);
+            let authLoadSequence = 0;
+            try {
+                AuthManager.init();
+                AuthManager.onAuthChanged(async (user) => {
+                    clearTimeout(authTimer);
+                    const sequence = ++authLoadSequence;
+                    try {
+                        if (!user) {
+                            showScreen('login');
+                            return;
                         }
-                        localStorage.removeItem('inRankedMatchOngoing');
-                    }
+                        showScreen('loading');
+                        let profile = await waitForLoginProfile(UserProfile.getProfile(user.uid));
+                        if (sequence !== authLoadSequence) return;
+                        if (!profile && typeof UserProfile.getLastProfileError === 'function' && UserProfile.getLastProfileError()) {
+                            await new Promise(resolve => setTimeout(resolve, 800));
+                            if (sequence !== authLoadSequence) return;
+                            profile = await waitForLoginProfile(UserProfile.getProfile(user.uid));
+                            if (sequence !== authLoadSequence) return;
+                        }
 
-                    if (!profile || !profile.isProfileSetup) {
-                        showFirstTimeSetup(user);
-                    } else {
-                        currentUserProfile = profile;
-                        showMain(user, profile);
+                        if (!profile && typeof UserProfile.getLastProfileError === 'function' && UserProfile.getLastProfileError()) {
+                            console.error('[Auth] Profile load failed; blocking first-time setup to protect existing progress.', UserProfile.getLastProfileError());
+                            showLoginError('無法讀取雲端帳戶資料，請確認網路連線後按「重新載入」。既有遊戲進度不會被重設。');
+                            return;
+                        }
+
+                        // 檢查是否有排位中離標記
+                        if (localStorage.getItem('inRankedMatchOngoing') === 'true' && profile && profile.ranked) {
+                            const result = typeof RankedSystem !== 'undefined' ? RankedSystem.penalizeLeave(profile.ranked) : null;
+                            if (result) {
+                                profile.ranked = result.ranked;
+                                await UserProfile.updateRanked(user.uid, result.ranked);
+                                if (sequence !== authLoadSequence) return;
+                                alert('系統偵測到您在先前的排位賽中途斷線或離開。\n\n' + result.description);
+                            }
+                            localStorage.removeItem('inRankedMatchOngoing');
+                        }
+
+                        if (!profile || !profile.isProfileSetup) {
+                            showFirstTimeSetup(user);
+                        } else {
+                            currentUserProfile = profile;
+                            showMain(user, profile);
+                        }
+                    } catch (error) {
+                        if (sequence !== authLoadSequence) return;
+                        console.error('[Auth] Account loading failed:', error);
+                        showLoginError(error.message || '無法載入帳戶，請稍後重新載入。');
                     }
-                } else {
-                    showScreen('login');
-                }
-            });
+                }, error => {
+                    authLoadSequence++;
+                    clearTimeout(authTimer);
+                    showLoginError(error.message || '無法讀取登入狀態，請稍後重新載入。');
+                });
+            } catch (error) {
+                clearTimeout(authTimer);
+                showLoginError(error.message || '登入服務無法啟動，請稍後重新載入。');
+            }
         }
 
         // ── Resource Loading ──────────────────────────────────────────
@@ -2478,7 +2523,7 @@
                     errMsg.includes('12501') || errMsg.includes('1001') ||
                     errMsg.includes('CancellationException');
                 if (!isCancel) {
-                    alert('登入失敗：' + (e.message || errMsg));
+                    showLoginError('登入失敗：' + (e.message || errMsg));
                 }
             } finally {
                 if (btn) {
