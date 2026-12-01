@@ -1,0 +1,8 @@
+# Launcher sources remain in ythsc0529/StudioLauncher.
+# Keep Firebase Google sign-in on the already authorized game origin.
+/desktop-login.html  https://suibian-studio-launcher.netlify.app/desktop-login.html  200!
+/desktop-login       https://suibian-studio-launcher.netlify.app/desktop-login.html  200!
+/desktop-login.js    https://suibian-studio-launcher.netlify.app/desktop-login.js    200!
+/launcher-auth.js    https://suibian-studio-launcher.netlify.app/launcher-auth.js    200!
+# Compatibility for locally distributed launcher 0.1.0.
+/desktop-releases/*  https://suibian-studio-launcher.netlify.app/desktop-releases/:splat  200!

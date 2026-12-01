@@ -18,7 +18,7 @@
         window.APP_VERSION = "2.8.13";
 
         // ── Service Worker 更新管理 ──
-        if ('serviceWorker' in navigator) {
+        if (!window.DesktopBridge?.isDesktop && 'serviceWorker' in navigator) {
             navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
                 .then(reg => {
                     reg.update();
