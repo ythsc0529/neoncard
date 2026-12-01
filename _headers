@@ -1,2 +1,5 @@
 /.well-known/assetlinks.json
   Content-Type: application/json
+
+/sw.js
+  Cache-Control: no-cache
