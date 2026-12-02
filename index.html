@@ -15,7 +15,7 @@
     
     <script>
         // ── 版本號：必須是此檔案最先執行的 script ──
-        window.APP_VERSION = "2.8.13";
+        window.APP_VERSION = "2.8.14";
 
         // ── Service Worker 更新管理 ──
         if (!window.DesktopBridge?.isDesktop && 'serviceWorker' in navigator) {
@@ -1981,6 +1981,11 @@
             <div style="margin-top:22px;">
                 <button class="btn btn-primary" style="width:100%;" onclick="closeSettings()">完成</button>
             </div>
+            <div id="desktopExitSettings" hidden style="margin-top:22px;border-top:2px dashed #0A0A0A;padding-top:18px;">
+                <button id="desktopExitButton" class="btn btn-danger" type="button" style="width:100%;">退出遊戲</button>
+                <p style="font-size:0.85rem;line-height:1.7;margin:10px 0 0;">關閉霓虹牌並返回啟動器。</p>
+                <p id="desktopExitStatus" role="status" hidden style="font-size:0.85rem;line-height:1.7;margin:10px 0 0;color:var(--comic-red);"></p>
+            </div>
         </div>
     </div>
 
@@ -3230,6 +3235,7 @@
             MusicManager._updateProgress();
         }
     </script>
+    <script src="js/ui/desktopSettings.js?v=1" defer></script>
 </body>
 
 </html>
