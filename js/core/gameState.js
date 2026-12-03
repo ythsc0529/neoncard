@@ -737,7 +737,8 @@ const GameState = {
                 }
                 if (drawn.length > 0) {
                     this.addLog(`${card.name} 被動：抽取了 ${drawn.map(d => d.name).join(', ')}`, 'skill');
-                    Animations.drawCards(drawn);
+                    if (card.name === '魔眼') await Animations.drawCards(drawn, { scene: 'eyeBurn' });
+                    else Animations.drawCards(drawn);
                 }
                 break;
             case 'add_resource': // 小米-研發, 高鐵-速度, Peter-特選
@@ -1465,6 +1466,8 @@ const GameState = {
                 }
                 break;
             case 'self_kill_scaling':
+                // useSkill resolves this on-skill passive itself; the count dispatch must not roll again.
+                if (trigger !== 'on_skill') break;
                 const drownC = card.resources.drown_chance || effect.base_chance;
                 if (window.GameRandom() * 100 < drownC) {
                     card.hp = 0;
@@ -1510,7 +1513,7 @@ const GameState = {
                 }
                 if (summoned.length > 0) {
                     this.addLog(`${card.name} 被動 [${card.passive.name}]：召喚了 ${summoned.length} 隻 ${effect.target}`, 'skill');
-                    await Animations.drawCards(summoned);
+                    await Animations.drawCards(summoned, card.name === '狗狗肉摩托車' ? { scene: 'scooterEco' } : {});
                 }
                 break;
 
@@ -1566,23 +1569,34 @@ const GameState = {
 
             // Self kill chance (賦能哥-天才少年, 越野摩托車-翻車)
             case 'self_kill_chance':
-                if (window.Animations && window.Animations.probabilityRoll) {
+                let selfKillFatal = false;
+                if (card.name === '越野摩托車' && window.SignatureMotion?.scenes?.dirtCrash) {
+                    selfKillFatal = Math.floor(window.GameRandom() * 100) + 1 <= effect.chance;
+                    if (selfKillFatal) {
+                        card.hp = 0;
+                        this.addLog(`${card.name} 被動 [${card.passive.name}]：突然死亡！`, 'damage');
+                    }
+                } else if (window.Animations && window.Animations.probabilityRoll) {
                     const success = card.name === '賦能哥' && window.Animations.empowermentFate
                         ? await window.Animations.empowermentFate(effect.chance)
                         : await window.Animations.probabilityRoll(effect.chance, '生存判定');
                     if (success) {
+                        selfKillFatal = true;
                         card.hp = 0;
                         this.addLog(`${card.name} 被動 [${card.passive.name}]：突然死亡！`, 'damage');
                     }
                 } else if (window.GameRandom() * 100 < effect.chance) {
+                    selfKillFatal = true;
                     card.hp = 0;
                     this.addLog(`${card.name} 被動 [${card.passive.name}]：突然死亡！`, 'damage');
                 }
+                if (card.name === '越野摩托車') await window.SignatureMotion?.event('dirtCrash', { fatal: selfKillFatal });
                 break;
 
             // Apple passive (賈伯斯-天才)
             case 'apple_passive':
                 if (trigger === 'on_turn_start') {
+                    const appleHpBefore = card.hp;
                     card.resources.apple = (card.resources.apple || 0) + 1;
                     const appleCount = card.resources.apple;
                     const appleCap = effect.apple_cap || 8;
@@ -1604,6 +1618,7 @@ const GameState = {
                         card.hp = Math.min(card.maxHp, card.hp + regenAmount);
                         this.addLog(`${card.name} 【生生不息】恢復 ${regenAmount} HP`, 'heal');
                     }
+                    if (card.name === '賈伯斯') await window.SignatureMotion?.event('jobsGenius', { apples: appleCount, shield: card.shield, heal: card.hp - appleHpBefore, regen: !!card.resources.apple_reached_max });
                 }
                 break;
 

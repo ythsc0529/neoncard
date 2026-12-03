@@ -85,6 +85,12 @@ const AuthManager = (() => {
     async function signInWithGoogle() {
         if (!_auth) init();
 
+        if (window.DesktopBridge?.isDesktop) {
+            const result = await window.DesktopBridge.signInWithGoogle();
+            if (!result?.idToken) throw new Error('桌面登入尚未完成，請重新登入。');
+            return _auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(result.idToken));
+        }
+
         const platform = (window.Capacitor && window.Capacitor.getPlatform) ? window.Capacitor.getPlatform() : "unknown";
         console.log("[Auth] 當前偵測平台:", platform);
 

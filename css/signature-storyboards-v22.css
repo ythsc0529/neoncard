@@ -1,0 +1,37 @@
+/* New camera blocking, new physical actions; only V21's player/readout are shared. */
+.v22-stage{background-color:#f5edcf}.v22-stage .v21-art{overflow:hidden;max-height:68vh}.v22-stage .v21-art text{font-size:22px}
+.v22-waterCool{background-color:#d3e8e0}.v22-dirtTrek{background-color:#e5d9b7}.v22-dirtRoll{background-color:#e5ceb0}.v22-scooterEco{background-color:#dce3d0}
+.c22-establish{transition:opacity .6s,transform .6s;transform-origin:200px 250px}.phase-1 .c22-establish{opacity:0;transform:scale(1.3)}
+.c22-closeup{opacity:0;transform:translateY(70px) scale(.85);transform-origin:200px 230px;transition:transform .65s,opacity .5s}.phase-1 .c22-closeup{opacity:1;transform:none}
+.c22-visor{transform-origin:124px 128px;transition:transform .7s}.phase-1 .c22-visor{transform:translate(0,-30px) rotate(-23deg)}
+.c22-hands{transform:translateY(100px);transition:transform 2s cubic-bezier(.2,.8,.5,1)}.phase-1 .c22-hands{transform:translateY(-30px)}.phase-2 .c22-hands{transform:translateY(-100px);transition:transform .45s}.phase-3 .c22-hands{transform:translateY(8px)}
+.c22-cupped{opacity:1;transition:opacity .3s}.phase-2 .c22-cupped{opacity:0}
+.c22-splash{opacity:0;transform:scale(.1);transform-origin:200px 215px}.phase-2 .v22-waterCool:not(.failed) .c22-splash{animation:c22-wash 1.6s both}
+.c22-fresh{opacity:0;transition:opacity .5s}.phase-3 .v22-waterCool:not(.failed) .c22-fresh{opacity:1}.phase-3 .v22-waterCool:not(.failed) .c22-tired{opacity:0}
+.c22-leak{opacity:0;transform:translateY(-90px);transition:transform .8s,opacity .3s}.phase-2 .failed .c22-leak{opacity:1;transform:translateY(0)}.phase-3 .c22-leak{opacity:0}
+.c22-ripple{stroke-dasharray:280;stroke-dashoffset:280;transition:stroke-dashoffset 1s}.phase-3 .c22-ripple{stroke-dashoffset:0}
+@keyframes c22-wash{0%{opacity:0;transform:translateY(80px) scale(.1)}25%{opacity:1;transform:scale(1)}65%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translateY(70px) scale(1.25)}}
+.t22-distance{transition:transform 2s}.phase-2 .t22-distance{transform:translateY(12px)}
+.t22-bike{transform:translate(-110px,300px) scale(.62);transition:transform 2.3s cubic-bezier(.15,.8,.5,1)}.phase-1 .t22-bike{transform:translate(137px,300px) scale(.62) rotate(-7deg)}.phase-2 .v22-dirtTrek:not(.failed) .t22-bike{animation:t22-climb 2.6s both}.phase-2 .failed .t22-bike{transform:translate(144px,315px) scale(.62) rotate(13deg);animation:t22-stall .18s 9 alternate}
+.t22-spray{opacity:0;transform-origin:100px 345px}.phase-1 .t22-spray{animation:t22-splash 2.2s both}
+.t22-summit{opacity:0;transition:opacity .4s}.phase-3 .v22-dirtTrek:not(.failed) .t22-summit{opacity:1}.t22-flag{transform-origin:342px 60px}.phase-3 .t22-flag{animation:t22-flag .5s infinite alternate}
+.t22-mud{opacity:0}.phase-2 .failed .t22-mud{opacity:1;animation:t22-stall .18s 9 alternate}
+@keyframes t22-climb{0%{transform:translate(137px,300px) scale(.62) rotate(-7deg)}30%{transform:translate(190px,260px) scale(.62) rotate(-25deg)}55%{transform:translate(224px,197px) scale(.62) rotate(-35deg)}78%{transform:translate(255px,110px) scale(.62) rotate(-33deg)}100%{transform:translate(300px,76px) scale(.55) rotate(0)}}
+@keyframes t22-stall{to{translate:2px -3px}}@keyframes t22-splash{0%,25%{opacity:0;transform:scale(.3)}65%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translate(15px,12px) scale(1.2)}}@keyframes t22-flag{to{transform:scaleX(.85) skewY(5deg)}}
+.r22-source{transform:translate(-100px,261px) scale(.67) rotate(-15deg);transition:transform 2.5s linear}.phase-1 .r22-source{transform:translate(185px,261px) scale(.67) rotate(540deg)}.phase-2 .r22-source{transform:translate(500px,261px) scale(.67) rotate(1080deg);transition-duration:1.6s}
+.r22-tread{stroke-dashoffset:430;opacity:0;transition:stroke-dashoffset 2.3s,opacity .2s}.phase-1 .r22-tread{stroke-dashoffset:0;opacity:1}
+.r22-blueprint{opacity:0;stroke-dasharray:900;stroke-dashoffset:900;transition:opacity .4s,stroke-dashoffset 1.2s}.r22-blueprint *{fill:none!important;stroke:#657b85!important;stroke-width:2px!important}.phase-1 .r22-blueprint{opacity:.8;stroke-dashoffset:0}
+.r22-product{opacity:0;transform:translateY(22px) scaleY(.1);transform-origin:200px 350px;transition:opacity .65s,transform 1.1s cubic-bezier(.2,.9,.3,1.2)}.phase-2 .v22-dirtRoll:not(.failed) .r22-product{opacity:1;transform:none}.phase-2 .r22-blueprint{opacity:0}.failed .r22-blueprint{display:none}
+.r22-ink{opacity:0;transition:opacity .3s}.phase-2 .v22-dirtRoll:not(.failed) .r22-ink{opacity:1}.phase-3 .r22-ink{opacity:0}
+.r22-empty{opacity:0}.phase-2 .failed .r22-empty{opacity:1}.phase-1 .r22-streaks{animation:r22-speed .4s 6 linear}@keyframes r22-speed{to{translate:-20px 0;opacity:.3}}
+.e22-wreck{transform-origin:200px 150px;transition:transform .65s}.phase-1 .e22-wreck{transform:rotate(7deg)}.e22-shell{transform-origin:155px 132px;transition:transform .8s}.phase-1 .e22-shell{transform:rotate(25deg)}
+.e22-commuter{transform:translate(-12px,31px);transition:transform .6s}.phase-3 .e22-commuter{transform:translate(8px,0)}.e22-hand{transform-origin:78px 219px;transition:transform .7s}.phase-1 .e22-hand{transform:rotate(-35deg)}.phase-3 .e22-hand{transform:rotate(0)}
+.e22-wheel-left{transform:translate(125px,170px);transition:transform 1.25s cubic-bezier(.2,.8,.4,1)}.e22-wheel-right{transform:translate(275px,170px);transition:transform 1.25s cubic-bezier(.2,.8,.4,1)}.phase-2 .e22-wheel-left{transform:translate(153px,376px) rotate(360deg)}.phase-2 .e22-wheel-right{transform:translate(347px,376px) rotate(-360deg)}
+.e22-wrench{opacity:0;transition:opacity .3s,transform .6s}.phase-1 .e22-wrench{opacity:1}.phase-2 .e22-wrench.left{transform:translate(14px,170px) rotate(8deg)}.phase-2 .e22-wrench.right{transform:translate(58px,162px) rotate(-8deg)}.phase-3 .e22-wrench{opacity:0}
+.e22-click{opacity:0;transition:opacity .3s}.phase-3 .e22-click{opacity:1}.e22-leg,.e22-leg-back{transform-origin:70px 249px}.phase-3 .e22-leg{animation:e22-pedal .35s 5 alternate}.phase-3 .e22-leg-back{animation:e22-pedal .35s 5 alternate-reverse}@keyframes e22-pedal{to{transform:rotate(16deg)}}
+@media(max-width:600px){.v22-stage .v21-art{max-height:63vh}.v22-stage header{font-size:24px}.v22-stage .v21-result{font-size:22px}}
+.t22-summit{transform:translateX(40px)}.e22-click{translate:0 50px}
+.phase-1 .v22-dirtTrek .r22-wheel,.phase-1 .v22-dirtRoll .r22-wheel{transform-box:fill-box;transform-origin:center;animation:r22-wheel-spin .55s linear infinite}
+@keyframes r22-wheel-spin{to{rotate:360deg}}
+.phase-3 .v22-dirtTrek:not(.failed) .r22-wheel{animation:none}
+.phase-2 .r22-source{opacity:0;transition:transform 1.6s linear,opacity .4s .8s}

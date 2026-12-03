@@ -50,6 +50,10 @@ const Updater = (() => {
     }
 
     async function checkVersion(forceShow = false) {
+        if (window.DesktopBridge?.isDesktop) {
+            if (forceShow) await window.DesktopBridge.showLauncher();
+            return;
+        }
         if (checking) return checking;
         if (!forceShow && Date.now() - lastCheck < 60000) return;
         lastCheck = Date.now();
@@ -104,6 +108,7 @@ const Updater = (() => {
     }
 
     async function openStore() {
+        if (window.DesktopBridge?.isDesktop) return window.DesktopBridge.showLauncher();
         const playPlugin = window.Capacitor?.Plugins?.PlayUpdate;
         if (playUpdateAvailable && playPlugin?.startUpdate) {
             try { await playPlugin.startUpdate(); return; }

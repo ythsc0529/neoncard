@@ -1,4 +1,5 @@
 node_modules/
+artifacts/
 android/build/
 android/.gradle/
 android/app/build/

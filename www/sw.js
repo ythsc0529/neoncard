@@ -1,6 +1,6 @@
-// Neon Card Game - Service Worker (v2.8.12)
+// Neon Card Game - Service Worker (v2.8.13, launcher auth bypass)
 // ⚠️ 每次發布新版本時，務必同步更新此版本號以清空舊快取
-const CACHE_NAME = 'neoncard-v2.8.13';
+const CACHE_NAME = 'neoncard-v2.8.15';
 
 
 // 核心靜態資源（不含 HTML 頁面，HTML 永遠走 network-first）
@@ -51,13 +51,20 @@ self.addEventListener('fetch', (event) => {
         return; // 讓瀏覽器正常處理，不做任何快取
     }
 
+    // 登入回傳與桌面下載有自己的更新／驗證機制，不進入遊戲快取。
+    if (event.request.method !== 'GET' ||
+        ['/desktop-login', '/desktop-login.html', '/desktop-login.js', '/launcher-auth.js'].includes(url.pathname) ||
+        url.pathname.startsWith('/desktop-releases/')) {
+        return;
+    }
+
     // ── 規則 2：HTML 頁面永遠走 Network-First ──
     // 確保每次都取得最新版本的 index.html、game.html 等
     if (event.request.destination === 'document' ||
         url.pathname === '/' ||
         url.pathname.endsWith('.html')) {
         event.respondWith(
-            fetch(event.request).catch(() => caches.match(event.request))
+            fetch(event.request).catch(async () => (await caches.match(event.request)) || Response.error())
         );
         return;
     }
@@ -94,6 +101,6 @@ self.addEventListener('fetch', (event) => {
 
     // ── 規則 4：其餘請求走 Network-First ──
     event.respondWith(
-        fetch(event.request).catch(() => caches.match(event.request))
+        fetch(event.request).catch(async () => (await caches.match(event.request)) || Response.error())
     );
 });

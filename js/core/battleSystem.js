@@ -588,13 +588,16 @@ const BattleSystem = {
                 // Increment basic attack chance
                 const currentDrownChance = attacker.resources.drown_chance || onSkillPassive.base_chance || 25;
                 // Show animation for the chance check
-                const willDrown = await Animations.probabilityRoll(currentDrownChance, `${attacker.name} 溺水判定`);
+                const willDrown = attacker.name === '水上摩托車' && window.SignatureMotion?.scenes?.waterDrown
+                    ? Math.floor(window.GameRandom() * 100) + 1 <= currentDrownChance
+                    : await Animations.probabilityRoll(currentDrownChance, `${attacker.name} 溺水判定`);
                 if (willDrown) {
                     attacker.hp = 0;
                     GameState.addLog(`${attacker.name} 溺水自殺了！`, 'damage');
                 } else {
                     GameState.addLog(`${attacker.name} 溺水未觸發 (${currentDrownChance}%)`, 'status');
                 }
+                if (attacker.name === '水上摩托車') await window.SignatureMotion?.event('waterDrown', { chance: currentDrownChance, fatal: willDrown });
             } else if (onSkillPassive.action === 'random_effect') {
                 await Animations.showSkillName(Animations.getCardEl(attacker), '抽取被動');
                 const buffRoll = Math.floor(window.GameRandom() * 4);
@@ -635,6 +638,12 @@ const BattleSystem = {
     // Execute skill effect
     async executeSkillEffect(attacker, defender, skill) {
         const revealCards = (cards, options = {}) => Animations.drawCards(cards, { source: attacker, skill, ...options });
+        const signature = data => window.SignatureMotion?.skillResult?.(attacker, defender, skill, data);
+        const hasSignatureResult = !!window.SignatureMotionV21?.skillKinds[`${attacker.name}/${skill.name}`];
+        // The dedicated scene reveals this same single gameplay roll after resolution.
+        const roll = (chance, label) => hasSignatureResult
+            ? Math.floor(window.GameRandom() * 100) + 1 <= chance
+            : Animations.probabilityRoll(chance, label);
         const effect = skill.effect;
         if (!effect) return true;
 
@@ -672,7 +681,9 @@ const BattleSystem = {
                     GameState.addLog(`${attacker.name} 犧牲了自己！`, 'status');
                     break;
                 case 'damage_percent_max_hp':
-                    await this.applyDamage(attacker, defender, Math.floor(defender.maxHp * effect.value / 100));
+                    const maxHpBaseDamage = Math.floor(defender.maxHp * effect.value / 100);
+                    await this.applyDamage(attacker, defender, maxHpBaseDamage);
+                    await signature({ damage: maxHpBaseDamage });
                     break;
                 case 'damage_current_hp_percent':
                     await this.applyDamage(attacker, defender, Math.floor(defender.hp * effect.value / 100));
@@ -719,12 +730,16 @@ const BattleSystem = {
                     if (attacker.name === '庫裡面' && attacker.resources?.three_point_rate !== undefined) {
                         chance = attacker.resources.three_point_rate;
                     }
-                    if (await Animations.probabilityRoll(chance, '技能命中判定')) {
-                        await this.applyDamage(attacker, defender, effect.damage);
+                    if (await roll(chance, '技能命中判定')) {
+                        const chanceDamageResult = await this.applyDamage(attacker, defender, effect.damage);
                         await GameState.processPassive(attacker, 'on_skill_success', { skillName: skill.name });
+                        await signature({ success: true, connected: (chanceDamageResult?.damage ?? effect.damage) > 0,
+                            damage: chanceDamageResult?.damage ?? effect.damage,
+                            outcome: chanceDamageResult?.dodged ? 'dodged' : (chanceDamageResult?.damage ?? effect.damage) <= 0 ? 'blocked' : 'hit' });
                         if (attacker.name === '庫裡面' && skill.name === '三分球') await window.SignatureMotion?.event('v10Curry', { result: `命中！${effect.damage} 傷害` });
                     } else {
                         GameState.addLog('技能未命中！', 'status');
+                        await signature({ success: false, connected: false, damage: 0 });
                         if (attacker.name === '庫裡面' && skill.name === '三分球') await window.SignatureMotion?.event('v10Curry', { result: '未命中・球彈框而出' });
                     }
                     break;
@@ -865,12 +880,14 @@ const BattleSystem = {
                     GameState.addLog(`${attacker.name} 血量上限提升且蓄勢待發`, 'skill');
                     break;
                 case 'buff_max_hp_mult_chance':
-                    if (await Animations.probabilityRoll(effect.chance, '增強判定')) {
+                    const maxHpSuccess = await roll(effect.chance, '增強判定');
+                    if (maxHpSuccess) {
                         const mMult = (effect.mult || 1);
                         attacker.maxHp *= mMult;
                         attacker.hp *= mMult;
                         GameState.addLog(`${attacker.name} 突破了極限！血量上限變為 ${Math.floor(attacker.maxHp)}`, 'skill');
                     }
+                    await signature({ success: maxHpSuccess, maxHp: attacker.maxHp });
                     break;
                 case 'buff_chance': // 豬自清-橘子
                     if (await Animations.probabilityRoll(effect.chance, '機率判定')) {
@@ -896,11 +913,14 @@ const BattleSystem = {
                     attacker.nextAttackMult = (attacker.nextAttackMult || 0) + effect.value;
                     attacker.statusEffects.push({ type: 'buff_next', name: '蓄力', value: effect.value, turns: 99 });
                     GameState.addLog(`${attacker.name} 正在蓄力`, 'skill');
+                    await signature({});
                     break;
                 case 'debuff_atk':
+                    const debuffAtkBefore = defender.atk;
                     defender.atk = Math.max(0, defender.atk - effect.value);
                     defender.statusEffects.push({ type: 'debuff_atk', name: 'ATK下降', value: effect.value, turns: effect.turns || 1 });
                     GameState.addLog(`${defender.name} ATK -${effect.value}`, 'status');
+                    await signature({ beforeAtk: debuffAtkBefore, afterAtk: defender.atk, loss: debuffAtkBefore - defender.atk });
                     break;
                 case 'debuff_atk_percent':
                     const dAtk = Math.floor(defender.atk * effect.value / 100);
@@ -914,11 +934,14 @@ const BattleSystem = {
                     GameState.addLog(`${defender.name} 血量上限 -${effect.value}`, 'status');
                     break;
                 case 'debuff_max_hp_chance':
-                    if (await Animations.probabilityRoll(effect.chance, '削弱判定')) {
+                    const maxDebuffBefore = defender.maxHp;
+                    const maxDebuffSuccess = await roll(effect.chance, '削弱判定');
+                    if (maxDebuffSuccess) {
                         defender.maxHp = Math.max(1, defender.maxHp - effect.value);
                         if (defender.hp > defender.maxHp) defender.hp = defender.maxHp;
                         GameState.addLog(`${defender.name} 血量上限下降了 ${effect.value}`, 'status');
                     }
+                    await signature({ success: maxDebuffSuccess, loss: maxDebuffBefore - defender.maxHp });
                     break;
                 case 'lifesteal_next':
                     attacker.nextAttackLifesteal = effect.value;
@@ -930,6 +953,7 @@ const BattleSystem = {
                 case 'stun':
                     defender.statusEffects.push({ type: 'stun', name: '暈眩', turns: effect.turns });
                     GameState.addLog(`${defender.name} 被暈眩 ${effect.turns} 回合`, 'status');
+                    await signature({});
                     break;
                 case 'stun_chance':
                     if (await Animations.probabilityRoll(effect.chance, '暈眩判定')) {
@@ -940,6 +964,7 @@ const BattleSystem = {
                 case 'silence':
                     defender.statusEffects.push({ type: 'silence', name: '沉默', turns: effect.turns });
                     GameState.addLog(`${defender.name} 被沉默 ${effect.turns} 回合`, 'status');
+                    await signature({});
                     break;
                 case 'sleep':
                     defender.statusEffects.push({ type: 'sleep', name: '昏睡', turns: 99, source: attacker.name });
@@ -984,6 +1009,7 @@ const BattleSystem = {
                 case 'dodge':
                     attacker.statusEffects.push({ type: 'dodge', name: '閃避', chance: effect.chance, hits: effect.hits || 1 });
                     GameState.addLog(`${attacker.name} 獲得閃避效果`, 'skill');
+                    await signature({});
                     break;
                 case 'damage_reduction':
                     attacker.statusEffects.push({ type: 'damage_reduction', name: '減傷', value: effect.value, turns: effect.turns, hits: effect.hits });
@@ -996,6 +1022,7 @@ const BattleSystem = {
                 case 'immunity':
                     attacker.statusEffects.push({ type: 'immunity', name: '免疫', hits: effect.hits });
                     GameState.addLog(`${attacker.name} 獲得免疫`, 'skill');
+                    await signature({});
                     break;
                 case 'dodge_reflect':
                     attacker.statusEffects.push({ type: 'dodge_reflect', name: '觀測狀態', dodge_chance: effect.dodge_chance, reflect_chance: effect.reflect_chance, hits: 1 });
@@ -1374,6 +1401,7 @@ const BattleSystem = {
                 case 'heal_full': // 狗狗肉摩托車-換電池
                     attacker.hp = attacker.maxHp;
                     GameState.addLog(`${attacker.name} 血量回滿！`, 'heal');
+                    await signature({ hp: attacker.hp, maxHp: attacker.maxHp });
                     break;
                 case 'heal_buff_atk': // 李翊Ray-大吃一頓
                     attacker.hp = Math.min(attacker.maxHp, attacker.hp + effect.heal);
@@ -1389,21 +1417,28 @@ const BattleSystem = {
                     GameState.addLog(`${attacker.name} 恢復 ${effect.heal} HP, ATK +${effect.atk}`, 'heal');
                     break;
                 case 'heal_chance': // 賈伯斯max-麥金塔
-                    if (await Animations.probabilityRoll(effect.chance, '治療判定')) {
+                    const healBefore = attacker.hp;
+                    const healSuccess = await roll(effect.chance, '治療判定');
+                    if (healSuccess) {
                         attacker.hp = Math.min(attacker.maxHp, attacker.hp + effect.heal);
                         GameState.addLog(`${attacker.name} 恢復 ${effect.heal} HP`, 'heal');
                     } else {
                         GameState.addLog('治療失敗', 'status');
                     }
+                    await signature({ success: healSuccess, heal: attacker.hp - healBefore });
                     break;
                 case 'heal_or_self_damage': // 重型摩托車-車禍
-                    if (await Animations.probabilityRoll(effect.chance, '判定')) {
+                    const accidentHpBefore = attacker.hp;
+                    const accidentHealed = await roll(effect.chance, '判定');
+                    if (accidentHealed) {
                         attacker.hp = Math.min(attacker.maxHp, attacker.hp + effect.heal);
                         GameState.addLog(`${attacker.name} 恢復 ${effect.heal} HP`, 'heal');
                     } else {
                         attacker.hp -= effect.damage;
                         GameState.addLog(`${attacker.name} 失敗，受到 ${effect.damage} 傷害`, 'damage');
                     }
+                    await signature({ success: accidentHealed, heal: Math.max(0, attacker.hp - accidentHpBefore),
+                        damage: Math.max(0, accidentHpBefore - attacker.hp), hp: Math.max(0, attacker.hp), maxHp: attacker.maxHp, fatal: attacker.hp <= 0 });
                     break;
                 case 'heal_damage_reduction': // 拳-格擋
                     attacker.hp = Math.min(attacker.maxHp, attacker.hp + effect.heal);
@@ -1847,16 +1882,19 @@ const BattleSystem = {
                     }
                     break;
                 case 'summon_chance_category': // 越野摩托車-翻滾
-                    if (await Animations.probabilityRoll(effect.chance, '召喚判定')) {
+                    if (await roll(effect.chance, '召喚判定')) {
                         const chanceCatChar = getRandomFromCategory(effect.category);
                         if (chanceCatChar) {
                             const inst = createCharacterInstance(chanceCatChar);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`召喚了 ${inst.name}！`, 'skill');
                             await revealCards([inst]);
+                        } else {
+                            await signature({ success: false, result: '沒有可召喚的角色' });
                         }
                     } else {
                         GameState.addLog('召喚失敗', 'status');
+                        await signature({ success: false });
                     }
                     break;
                 case 'self_damage_draw': // Ray生我夢-我要選布
@@ -1941,12 +1979,15 @@ const BattleSystem = {
                 case 'spend_resource_execute': // 賈伯斯-愛瘋
                     if ((attacker.resources[effect.resource] || 0) >= effect.cost) {
                         attacker.resources[effect.resource] -= effect.cost;
-                        if (await Animations.probabilityRoll(effect.chance, '擊殺判定')) {
+                        const phoneSuccess = await roll(effect.chance, '擊殺判定');
+                        if (phoneSuccess) {
                             defender.hp = 0;
                             GameState.addLog(`${defender.name} 被直接擊殺！`, 'damage');
                         } else {
                             GameState.addLog('擊殺失敗', 'status');
                         }
+
+                        await signature({ success: phoneSuccess });
 
                         // Steve Jobs shield update
                         if (attacker.passive?.effect?.action === 'apple_passive') {
@@ -1958,6 +1999,7 @@ const BattleSystem = {
                         }
                     } else {
                         GameState.addLog(`蘋果不足`, 'status');
+                        await signature({ success: false, result: '蘋果不足・未消耗蘋果' });
                     }
                     break;
                 case 'spend_resource_summon': // 賈伯斯-輟學
@@ -1969,6 +2011,8 @@ const BattleSystem = {
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`召喚了 ${inst.name}！`, 'skill');
                             await revealCards([inst]);
+                        } else {
+                            await signature({ success: false, result: '沒有可召喚的角色' });
                         }
 
                         // Steve Jobs shield update
@@ -1981,6 +2025,7 @@ const BattleSystem = {
                         }
                     } else {
                         GameState.addLog(`蘋果不足`, 'status');
+                        await signature({ success: false, result: '蘋果不足・無法召喚' });
                     }
                     break;
                 // --- PART 5 & 6 SKILL EFFECTS ---
