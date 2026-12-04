@@ -569,15 +569,32 @@ function buildGachaStageMarkup(total) {
         '<span class="gacha-book-leaf leaf-two"><span class="gacha-leaf-face gacha-leaf-front"><span class="gacha-manga-panel gacha-panel-portrait"></span><span class="gacha-manga-panel gacha-panel-action"></span></span><span class="gacha-leaf-face gacha-leaf-back"><span class="gacha-manga-panel gacha-panel-impact"></span><span class="gacha-manga-panel gacha-panel-portrait"></span></span></span>' +
         '<span class="gacha-book-leaf leaf-three"><span class="gacha-leaf-face gacha-leaf-front"><span class="gacha-manga-panel gacha-panel-impact"></span><span class="gacha-manga-panel gacha-panel-portrait"></span></span><span class="gacha-leaf-face gacha-leaf-back"><span class="gacha-manga-panel gacha-panel-action"></span><span class="gacha-manga-panel gacha-panel-impact"></span></span></span>' +
         '<span class="gacha-book-spine"></span></span></button>' +
-        '<div class="gacha-flying-card" aria-hidden="true"><small class="gacha-fly-rarity"></small><strong class="gacha-fly-name"></strong><span class="gacha-fly-status"></span></div>' +
+        '<div class="gacha-flying-card" aria-hidden="true"><small class="gacha-fly-rarity"></small><div class="gacha-fly-art"></div><strong class="gacha-fly-name"></strong><span class="gacha-fly-status"></span></div>' +
         '<span class="gacha-book-sfx" aria-hidden="true">啪！</span>' +
         '<span class="gacha-book-instruction">點擊漫畫書或按 Enter，停在這一頁</span>' +
         '<div class="gacha-book-progress"><span></span></div></div>';
 }
 
+function getGachaCharacter(reward) {
+    if (reward.type !== 'char') return null;
+    const roster = typeof allCharacters !== 'undefined' ? allCharacters : [];
+    return roster.find(character => character.name === reward.name) || null;
+}
+
+function getGachaArtwork(reward) {
+    const character = getGachaCharacter(reward);
+    return character ? window.CharacterArt?.render(character.id) || '' : '';
+}
+
+function escapeGachaText(value) {
+    return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
 function createGachaCard(r, idx) {
     const info = RARITY_INFO[r.rarity] || RARITY_INFO.COMMON;
     const rarityLabel = r.type === 'title' ? '稱號' : info.label;
+    const character = getGachaCharacter(r), artwork = getGachaArtwork(r);
+    const stat = value => value && typeof value === 'object' ? value.min + '–' + value.max : value;
     const el = document.createElement('div');
     el.className = 'gc-card';
     el.dataset.rarity = r.rarity;
@@ -612,8 +629,9 @@ function createGachaCard(r, idx) {
             </div>
             <div class="gc-card-front">
                 <div class="gc-rarity-band">${rarityLabel}</div>
-                <div class="gc-icon">${r.type === 'title' ? '🎖️' : '🃏'}</div>
-                <div class="gc-name">${r.name}</div>
+                ${artwork ? '<div class="gc-art">' + artwork + '</div>' : '<div class="gc-icon">' + (r.type === 'title' ? '🎖️' : '🃏') + '</div>'}
+                <div class="gc-name">${escapeGachaText(r.name)}</div>
+                ${character ? '<div class="gc-stats"><span>HP <b>' + escapeGachaText(stat(character.hp)) + '</b></span><span>ATK <b>' + escapeGachaText(stat(character.atk)) + '</b></span></div>' : ''}
                 <div class="gc-status ${r.isDupe ? 'is-dupe' : 'is-new'}">
                     ${r.isDupe ? dupeText : '✦ NEW ✦'}
                 </div>
@@ -660,6 +678,7 @@ function stopGachaPage() {
     stage.querySelector('.gacha-page-number').textContent = String(12 + Math.floor(Math.random() * 189));
     stage.querySelector('.gacha-flying-card').style.setProperty('--fly-accent', info.color);
     stage.querySelector('.gacha-fly-rarity').textContent = result.type === 'title' ? '稱號' : info.label;
+    stage.querySelector('.gacha-fly-art').innerHTML = getGachaArtwork(result);
     stage.querySelector('.gacha-fly-name').textContent = result.name;
     stage.querySelector('.gacha-fly-status').textContent = result.isDupe ? (result.dupeTxt || '重複獎勵') : '✦ NEW ✦';
     document.getElementById('gachaAnimHint').textContent = '停在第 ' + stage.querySelector('.gacha-page-number').textContent + ' 頁！';

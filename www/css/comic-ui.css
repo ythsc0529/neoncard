@@ -114,7 +114,7 @@ h1, h2, .page-title, .page-heading, .manga-title {
 .ink-cover-art::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(from 15deg at 55% 52%,transparent 0deg 12deg,#19191916 12deg 13deg); }
 .ink-cover-art::after { content: ''; position: absolute; inset: 0; background: radial-gradient(#19191965 .8px,transparent 1px); background-size: 5px 5px; opacity: .25; pointer-events: none; }
 .ink-art-card { position: absolute; width: 43%; height: 78%; top: 12%; border: 4px solid var(--ink); background: var(--surface); box-shadow: 7px 7px 0 var(--ink); overflow: hidden; }
-.ink-art-card img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.7) contrast(1.12); }
+.ink-art-card img { display: block; width: 100%; height: 100%; box-sizing: border-box; padding-bottom: 32px; object-fit: contain; background: #fffdf7; }
 .ink-art-card:first-child { left: 9%; transform: rotate(-13deg); }
 .ink-art-card:nth-child(2) { right: 7%; top: 17%; transform: rotate(12deg); }
 .ink-art-card b { position: absolute; bottom: 0; left: 0; right: 0; border-top: 3px solid var(--ink); background: var(--surface); padding: 5px 12px; font-size: 13px; }

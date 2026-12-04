@@ -11,6 +11,9 @@ assets/
 AI_GUIDE.md
 AGENTS.md
 scratch/signature-gallery.html
+scratch/character-gallery.html
+scratch/character-battle.js
+scratch/character-battle.css
 desktop/
 desktop/node_modules/
 desktop/artifacts/

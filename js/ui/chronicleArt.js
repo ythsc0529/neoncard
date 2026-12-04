@@ -273,6 +273,19 @@
         if (['burden','zhou','ur','sniper','iru'].includes(character)) x=180;
         return `<svg class="chronicle-portrait" viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M0 285L360 225V360H0Z" fill="#e4e3dc"/>${person(character,x,315,1.55,pose)}</svg>`;
     }
-    root.ChronicleArt = { render, portrait };
-    if (typeof module !== 'undefined' && module.exports) module.exports = { render, portrait };
+    // Cards reuse the original actors without the reader's balloon space or backdrop.
+    function figure(name, { x = 0, y = 0, scale = 1, pose = '' } = {}) {
+        if (name === '艾倫') return wolf(x,y,scale);
+        if (name === 'L型戰機') return jet(x,y,scale,'L');
+        if (name === '高鐵') return train(x,y,scale);
+        if (name === '火車') return steam(x,y,scale);
+        if (name === '鯊魚鞋子') return shark(x,y,scale,pose==='bite');
+        const character = cast[name];
+        if (!character) return null;
+        if (character === 'eye') return eye(x,y,scale);
+        if (character === 'jet') return jet(x,y,scale);
+        return person(character,x,y,scale,pose);
+    }
+    root.ChronicleArt = { render, portrait, figure };
+    if (typeof module !== 'undefined' && module.exports) module.exports = { render, portrait, figure };
 })(typeof window === 'undefined' ? globalThis : window);

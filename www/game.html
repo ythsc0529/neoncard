@@ -2030,7 +2030,17 @@
                 const outgoing = GameState.replacementOutgoing(opponentKey);
                 const incoming = player.standbyCards[action.skillIdx];
                 if (!incoming) return;
-                await ComicMotion.swap({ outgoing, incoming, opponent: true });
+                const resolveReplacement = window.resolveRemoteReplacement;
+                // Retries arrive every 3 seconds, before the storyboard finishes.
+                // Reserve the packet now so retries cannot enqueue another swap
+                // or splice a second standby card when that animation finishes.
+                if (action.replacementId) appliedRemoteReplacementIds.add(action.replacementId);
+                try {
+                    await ComicMotion.swap({ outgoing, incoming, opponent: true });
+                } catch (error) {
+                    if (action.replacementId) appliedRemoteReplacementIds.delete(action.replacementId);
+                    throw error;
+                }
                 player.battleCard = player.standbyCards.splice(action.skillIdx, 1)[0];
                 player.lastFallenName = null;
                 GameState.addLog(`${player.name} 派遣 ${player.battleCard.name} 上場！`, 'status');
@@ -2040,11 +2050,10 @@
 
                 updateUI();
                 updateBattleLog();
-                if (window.resolveRemoteReplacement) {
-                    window.resolveRemoteReplacement();
+                if (window.resolveRemoteReplacement === resolveReplacement) {
+                    resolveReplacement();
                     window.resolveRemoteReplacement = null;
                 }
-                if (action.replacementId) appliedRemoteReplacementIds.add(action.replacementId);
                 return;
             } else if (action.type === 'surrender') {
                 GameState.handleSurrender(opponentKey);
