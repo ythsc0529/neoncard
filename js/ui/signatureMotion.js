@@ -157,7 +157,7 @@
             if (['planet', 'vehicle', 'mahjong'].includes(kind)) return Promise.resolve();
             return kind ? enqueue(kind, { name: skill?.effect?.target || skill?.name }) : null;
         },
-        replacement({ outgoing, incoming }) { return enqueue('replacement', { outgoing: outgoing?.name, incoming: incoming?.name }); },
+        replacement({ outgoing, incoming, opponent = false }) { return enqueue('replacement', { outgoing: outgoing?.name, incoming: incoming?.name, outgoingCard: outgoing, incomingCard: incoming, opponent }); },
         evolution({ from, to }) { return enqueue(evolutionKind(to), { from, to }); },
         certainty(description) { return enqueue('certainty', { description }); },
         revival(name, hp) { return enqueue('revival', { name, hp }); },

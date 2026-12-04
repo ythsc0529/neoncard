@@ -94,6 +94,9 @@
         if (isDeathReplacement && global.SignatureMotion) {
             return await global.SignatureMotion.replacement({ outgoing, incoming, opponent });
         }
+        if (!isDeathReplacement && global.SignatureMotion?.retreat) {
+            return await global.SignatureMotion.retreat({ outgoing, incoming, opponent });
+        }
         const layer = document.createElement('div');
         layer.className = isDeathReplacement ? 'ink-swap ink-swap--last-stand' : 'ink-swap';
         layer.setAttribute('aria-hidden', 'true');

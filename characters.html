@@ -135,6 +135,7 @@
     <link rel="stylesheet" href="css/comic-ui.css?v=ink2">
     <link rel="stylesheet" href="css/comic-motion.css?v=ink2">
     <link rel="stylesheet" href="css/collection-music.css?v=1">
+    <link rel="stylesheet" href="css/collection-character-art.css?v=1">
     <script src="js/ui/comicMotion.js?v=ink2"></script>
 </head>
 
@@ -183,6 +184,15 @@
     <script src="js/data/characters_part5.js"></script>
     <script src="js/data/characters_part6.js"></script>
     <script src="js/data/characters.js"></script>
+    <script src="js/ui/chronicleArt.js?v=card-actors3"></script>
+    <script src="js/ui/sportMotorcycleArt.js?v=1"></script>
+    <script src="js/ui/characterArtRoster201.js?v=2"></script>
+    <script src="js/ui/characterArtRoster151.js?v=2"></script>
+    <script src="js/ui/characterArtRosterExtra.js?v=4"></script>
+    <script src="js/ui/characterArtRosterMore.js?v=3"></script>
+    <script src="js/ui/characterArtRosterNext.js?v=6"></script>
+    <script src="js/ui/characterArtRoster.js?v=4"></script>
+    <script src="js/ui/characterArt.js?v=9"></script>
     <script>
         let currentFilter = 'all';
         let ALLOWED_CHARACTERS = ALL_CHARACTERS;
@@ -211,7 +221,7 @@
                         <span class="character-id">#${char.id}</span>
                         <span class="character-rarity ${getRarityClass(char.rarity)}">${getRarityName(char.rarity)}</span>
                     </div>
-                    <div class="collection-card-art" aria-hidden="true"><span>${char.name.slice(0, 1)}</span><b>NEON / ${String(char.id).padStart(3, '0')}</b></div>
+                    <div class="collection-card-art">${CharacterArt.markup(char)}</div>
                     <div class="character-name">${char.name}</div>
                     <div class="character-stats">
                         <span class="stat"><span class="stat-label stat-hp">❤</span> ${hpDisplay}</span>
@@ -334,6 +344,7 @@
                 <h2 style="font-size: 2rem; margin-bottom: 20px;" class="${getRarityClass(char.rarity)}">
                     ${char.name}
                 </h2>
+                ${CharacterArt.markup(char, 'collection-detail-art')}
                 <div class="stats-detail">
                     <div class="stat-box hp">
                         <div style="color: var(--text-secondary); margin-bottom: 5px;">生命值</div>
