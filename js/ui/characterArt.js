@@ -63,6 +63,15 @@
         if(!scene)return null;
         return `<svg class="character-art" viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${common}${scene}</svg>`;
     }
-    root.CharacterArt={specs,render,figure};
-    if(typeof module!=='undefined' && module.exports) module.exports={specs,render,figure};
+    const escape=value=>String(value ?? '').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const idsByName=new Map(Object.entries(specs).map(([id,spec])=>[spec.name,+id]));
+    function markup(card,className='') {
+        if(!card)return '';
+        // Transformed cards may retain the instance ID of their earlier form.
+        const id=specs[card.id]?.name===card.name?card.id:idsByName.get(card.name);
+        const svg=render(id);
+        return svg?`<div class="battle-character-art ${escape(className)}" role="img" aria-label="${escape(card.name)}角色插畫">${svg}</div>`:'';
+    }
+    root.CharacterArt={specs,render,figure,markup};
+    if(typeof module!=='undefined' && module.exports) module.exports={specs,render,figure,markup};
 })(typeof window!=='undefined'?window:globalThis);

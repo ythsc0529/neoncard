@@ -1,0 +1,46 @@
+/* Shared approved artwork for every in-battle card surface. */
+.battle-container { height: auto; min-height: 100dvh; overflow: visible; }
+.player-area { min-width: 0; }
+.battle-card { flex: none; justify-content: flex-start; }
+.battle-portrait { flex: 0 0 auto; }
+.battle-character-art { display: block; line-height: 0; background: #fffdf7; overflow: hidden; }
+.battle-character-art .character-art { display: block; width: 100%; height: 100%; object-fit: contain; }
+.battle-portrait { height: 228px; margin: 0 0 12px; border: 2px solid #171717; background: #fffdf7; }
+.battle-portrait[hidden] { display: none; }
+.battle-portrait > .battle-character-art { height: 100%; }
+.battle-portrait .character-art { max-height: 228px; }
+.battle-select-art { width: 100%; height: 160px; margin: 8px 0; border: 2px solid #171717; }
+.standby-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(82px,1fr)); gap: 8px; }
+.standby-card { min-width: 0; padding: 0 0 6px; overflow: hidden; }
+.battle-standby-art { width: 100%; aspect-ratio: 360 / 320; border-bottom: 2px solid #171717; }
+.battle-standby-name { padding: 5px 5px 0; font-size: 12px; font-weight: 900; overflow-wrap: anywhere; }
+.battle-detail-art { width: min(260px,80%); aspect-ratio: 360 / 320; margin: 0 auto 16px; border: 2px solid #171717; }
+.battle-swap-art { width: min(180px,100%); height: 140px; margin: auto; }
+.ink-swap-panel:has(.battle-swap-art) b { font-size: clamp(18px,3vw,32px); }
+.manga-reveal-card:has(.battle-character-art) { width: 240px; height: auto; min-height: 318px; padding: 0; gap: 0; justify-content: flex-start; overflow: hidden; outline: 0; }
+.manga-reveal-card:has(.battle-character-art) > * { flex-shrink: 0; }
+.manga-reveal-card > .battle-character-art { width: 100%; height: 210px; flex: 0 0 auto; border-block: 2px solid #171717; }
+.manga-reveal-card:has(.battle-character-art) .manga-reveal-card-top { padding: 5px 8px; width: 100%; }
+.manga-reveal-card:has(.battle-character-art) .manga-reveal-name { font-size: 22px; padding: 6px; }
+.manga-reveal-card:has(.battle-character-art) .manga-reveal-stats { padding: 0 6px 6px; }
+.manga-draw-focus:has(.battle-character-art) { height: 335px; }
+.manga-draw-summary { align-items: start; }
+.manga-draw-stage { min-height: 0; max-height: 92dvh; overflow-y: auto; }
+.manga-draw-focus { flex-shrink: 0; }
+.manga-summary-card { width: 90px; border: 2px solid #171717; background: #fffdf7; }
+.manga-summary-card .battle-character-art { width: 100%; aspect-ratio: 360 / 320; }
+.manga-draw-summary .manga-summary-card span { display: block; border: 0; border-top: 1px solid #171717; padding: 4px; font-size: 11px; }
+@media(max-width:900px) {
+    .battle-portrait { height: 186px; margin-bottom: 10px; }
+    .battle-portrait .character-art { max-height: 186px; }
+    .standby-cards { grid-template-columns: repeat(auto-fit,minmax(65px,1fr)); gap: 6px; }
+    .battle-select-art { height: 140px; }
+}
+@media(max-width:600px) {
+    .manga-reveal-card:has(.battle-character-art) { width: 190px; height: auto; min-height: 280px; padding: 0; }
+    .manga-reveal-card > .battle-character-art { height: 165px; }
+    .manga-draw-focus:has(.battle-character-art) { height: 310px; }
+    .manga-reveal-card:has(.battle-character-art) .manga-reveal-name { font-size: 18px; }
+    .manga-summary-card { width: 65px; }
+    .manga-summary-card .battle-character-art { height: 56px; }
+}

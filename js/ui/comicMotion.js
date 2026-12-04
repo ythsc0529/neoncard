@@ -105,11 +105,20 @@
         const outgoingPanel = document.createElement('div');
         outgoingPanel.className = 'ink-swap-panel ink-swap-panel--out';
         outgoingPanel.append(text('small', '', '撤退 / EXIT'));
+        const addArt = (panel, card) => {
+            const markup = global.CharacterArt?.markup(card, 'battle-swap-art');
+            if (!markup) return;
+            const art = document.createElement('div');
+            art.innerHTML = markup;
+            panel.append(art);
+        };
+        addArt(outgoingPanel, outgoing);
         outgoingPanel.append(text('b', '', outgoing?.name || '前鋒陣亡'));
         layer.append(outgoingPanel);
         const incomingPanel = document.createElement('div');
         incomingPanel.className = 'ink-swap-panel ink-swap-panel--in';
         incomingPanel.append(text('small', '', '登場 / ENTRY'));
+        addArt(incomingPanel, incoming);
         incomingPanel.append(text('b', '', incoming.name));
         layer.append(incomingPanel);
         layer.append(text('div', 'ink-swap-sfx', '換!'));

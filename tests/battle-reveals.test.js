@@ -217,3 +217,21 @@ test('skill resolution passes actual draws to a single signature, including part
     assert.equal(events.at(-1).data.name, '紅茶・水果茶');
     assert.equal(container.innerHTML, '');
 });
+
+test('opening reveals and recap share approved artwork and preserve ranged stats and timing', async()=>{
+ const h=makeAnimations();
+ h.context.window.CharacterArt={markup:card=>'<svg data-character="'+card.name+'"></svg>'};
+ const cards=[{name:'戰士',rarity:'COMMON',hp:{min:80,max:120},atk:20},{name:'魔眼',rarity:'COMMON',hp:90,atk:{min:5,max:10}}];
+ const done=h.animations.drawCards(cards);
+ assert.match(h.container.innerHTML,/<svg data-character="戰士"/);
+ assert.match(h.container.innerHTML,/<svg data-character="魔眼"/);
+ h.runUntil(950);
+ const focus=h.stage.querySelector('.manga-draw-focus');
+ assert.match(focus.innerHTML,/<svg data-character="戰士"/);
+ assert.match(focus.innerHTML,/80–120/);
+ h.runUntil(1800);
+ assert.match(focus.innerHTML,/<svg data-character="魔眼"/);
+ assert.match(focus.innerHTML,/5–10/);
+ assert.doesNotMatch(focus.innerHTML,/\[object Object\]/);
+ h.flush();await done;assert.equal(h.container.innerHTML,'');
+});

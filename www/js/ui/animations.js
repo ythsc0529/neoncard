@@ -638,7 +638,9 @@ const Animations = {
             this.show();
             const revealEnd = (cards.length - 1) * 850 + 1750;
             const slots = cards.map((_, i) => `<div class="manga-draw-slot" data-reveal-index="${i}"><small>${String(i + 1).padStart(2, '0')}</small><strong>?</strong></div>`).join('');
-            const summary = cards.map(card => `<span>${this.escapeText(card.name)}</span>`).join('');
+            const artwork=card=>window.CharacterArt?.markup(card) || '';
+            const stat=value=>value&&typeof value==='object'?`${value.min}–${value.max}`:value;
+            const summary = cards.map(card => `<div class="manga-summary-card">${artwork(card)}<span>${this.escapeText(card.name)}</span></div>`).join('');
             this.container.innerHTML = `<div class="manga-stage manga-draw-stage" style="--manga-duration:${revealEnd + 1300}ms" role="status" aria-live="polite">
                 <div class="manga-speedlines"></div><div class="manga-issue">NEON CARD / 角色登場</div>
                 <div class="manga-draw-kicker">THE NEXT CHAPTER</div><div class="manga-heading">抽出你的命運</div>
@@ -656,9 +658,9 @@ const Animations = {
                     const focus = stage.querySelector('.manga-draw-focus');
                     focus.innerHTML = `<div class="manga-reveal-card ${getRarityClass(card.rarity)}">
                         <div class="manga-reveal-card-top"><span>NO. ${String(i + 1).padStart(2, '0')}</span><span>${this.escapeText(getRarityName(card.rarity))}</span></div>
-                        <div class="manga-reveal-emblem">${this.escapeText(String(card.name).charAt(0))}</div>
+                        ${artwork(card) || `<div class="manga-reveal-emblem">${this.escapeText(String(card.name).charAt(0))}</div>`}
                         <div class="manga-reveal-name">${this.escapeText(card.name)}</div>
-                        <div class="manga-reveal-stats"><span>HP <b>${this.escapeText(card.hp)}</b></span><span>ATK <b>${this.escapeText(card.atk)}</b></span></div>
+                        <div class="manga-reveal-stats"><span>HP <b>${this.escapeText(stat(card.hp))}</b></span><span>ATK <b>${this.escapeText(stat(card.atk))}</b></span></div>
                     </div>`;
                     const slot = stage.querySelector(`[data-reveal-index="${i}"]`);
                     slot.querySelector('strong').textContent = card.name;

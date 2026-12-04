@@ -356,7 +356,7 @@
     <link rel="stylesheet" href="css/signature-storyboards-v22.css?v=2">
     <link rel="stylesheet" href="css/signature-storyboards-v23.css?v=1">
     <link rel="stylesheet" href="css/signature-storyboards-v24.css?v=1">
-    <script src="js/ui/comicMotion.js?v=ink6"></script>
+    <script src="js/ui/comicMotion.js?v=ink7"></script>
     <script src="js/ui/signatureMotion.js?v=8"></script>
     <script src="js/ui/characterSignatureMotion.js?v=8"></script>
     <script src="js/ui/signatureStoryboardsV2.js?v=1"></script>
@@ -377,6 +377,15 @@
     <script src="js/ui/signatureStoryboardsV20.js?v=1"></script>
     <script src="js/ui/signatureStoryboardsV21.js?v=1"></script>
     <script src="js/ui/sportMotorcycleArt.js?v=1"></script>
+    <script src="js/ui/chronicleArt.js?v=card-actors3"></script>
+    <script src="js/ui/characterArtRoster201.js?v=2"></script>
+    <script src="js/ui/characterArtRoster151.js?v=2"></script>
+    <script src="js/ui/characterArtRosterExtra.js?v=4"></script>
+    <script src="js/ui/characterArtRosterMore.js?v=3"></script>
+    <script src="js/ui/characterArtRosterNext.js?v=6"></script>
+    <script src="js/ui/characterArtRoster.js?v=4"></script>
+    <script src="js/ui/characterArt.js?v=9"></script>
+    <link rel="stylesheet" href="css/battle-character-art.css?v=1">
     <script src="js/ui/signatureStoryboardsV22.js?v=3"></script>
     <script src="js/ui/signatureStoryboardsV23.js?v=2"></script>
     <script src="js/ui/signatureStoryboardsV24.js?v=1"></script>
@@ -585,6 +594,7 @@
                     <span class="battle-char-name" id="p1CharName">-</span>
                     <span class="battle-char-rarity" id="p1CharRarity">-</span>
                 </div>
+                <div class="battle-portrait" id="p1CardArt" hidden></div>
 
                 <div class="hp-bar-container">
                     <div class="bar-wrapper">
@@ -659,6 +669,7 @@
                     <span class="battle-char-name" id="p2CharName">-</span>
                     <span class="battle-char-rarity" id="p2CharRarity">-</span>
                 </div>
+                <div class="battle-portrait" id="p2CardArt" hidden></div>
 
                 <div class="hp-bar-container">
                     <div class="bar-wrapper">
@@ -838,7 +849,7 @@
     <script src="js/core/onlineBattleSync.js"></script>
     <script src="js/core/npcAI.js"></script>
     <script src="js/core/battleSystem.js?v=manga9"></script>
-    <script src="js/ui/animations.js?v=manga8"></script>
+    <script src="js/ui/animations.js?v=manga9"></script>
     <script src="js/ui/soundManager.js"></script>
     <script src="js/ui/settlement.js?v=2"></script>
     <script>
@@ -919,6 +930,7 @@
             const hp = card.maxHp === undefined ? formatCardStat(card.hp) : `${formatCardStat(card.hp)}/${formatCardStat(card.maxHp)}`;
             return `<div class="battle-select-meta"><span>#${escapeBattleHtml(card.id)}</span><span>${escapeBattleHtml(getRarityName(card.rarity))}</span></div>
                 <div class="battle-select-name">${escapeBattleHtml(card.name)}</div>
+                ${window.CharacterArt?.markup(card,'battle-select-art') || ''}
                 <div class="battle-select-stats"><span>HP ${hp}</span><span>ATK ${formatCardStat(card.atk)}</span></div>
                 ${card.passive ? `<div class="battle-passive-note"><strong>被動：${escapeBattleHtml(card.passive.name)}</strong><span>${escapeBattleHtml(card.passive.desc || '無描述')}</span></div>` : ''}
                 <div class="battle-select-skill-title">技能 / SKILLS</div>${skillsHtml}`;
@@ -2728,6 +2740,13 @@
         function updatePlayerCard(playerKey, prefix) {
             const player = GameState[playerKey];
             const card = player.battleCard;
+            const portrait=document.getElementById(`${prefix}CardArt`);
+            const portraitKey=card?`${card.id}/${card.name}`:'';
+            if(portrait && portrait.dataset.character!==portraitKey){
+                portrait.innerHTML=window.CharacterArt?.markup(card) || '';
+                portrait.hidden=!portrait.innerHTML;
+                portrait.dataset.character=portraitKey;
+            }
 
             if (!card) {
                 document.getElementById(`${prefix}CharName`).textContent = '無角色';
@@ -2815,7 +2834,7 @@
                 div.className = `standby-card glass ${getRarityClass(c.rarity)}`;
 
                 // Show name
-                let contentHTML = `<div>${c.name}</div>`;
+                let contentHTML = (window.CharacterArt?.markup(c,'battle-standby-art') || '') + `<div class="battle-standby-name">${escapeBattleHtml(c.name)}</div>`;
 
                 // Show cooldowns if any
                 if (c.skills && c.cooldowns) {
@@ -3490,6 +3509,7 @@
             content.innerHTML = `
                 <div class="card-detail-issue">NEON CARD / CHARACTER FILE <span>#${escapeBattleHtml(card.id || '—')}</span></div>
                 <div class="card-detail-heading"><small>${escapeBattleHtml(getRarityName(card.rarity))}</small><h2>${escapeBattleHtml(card.name)}</h2></div>
+                ${window.CharacterArt?.markup(card,'battle-detail-art') || ''}
                 <div class="card-detail-stats"><div><small>生命 HP</small><strong>${hp}</strong></div><div><small>攻擊 ATK</small><strong>${formatCardStat(card.atk)}</strong></div></div>
                 ${card.passive ? `<section class="card-detail-passive"><strong>被動 / ${escapeBattleHtml(card.passive.name)}</strong><p>${escapeBattleHtml(card.passive.desc || '無描述')}</p></section>` : ''}
                 <div class="card-detail-section-title">技能 / SKILLS</div>
