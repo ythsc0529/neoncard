@@ -9,13 +9,14 @@
     <link rel="stylesheet" href="css/styles.css">
     <script src="js/theme.js"></script>
     <link rel="stylesheet" href="css/chronicle-menu.css?v=4">
+    <link rel="stylesheet" href="css/chronicle-map.css?v=6">
 </head>
 <body data-page="story_menu" class="chronicle-index">
     <main class="archive-paper">
         <div class="archive-topline">
             <a href="index.html" class="archive-back">← 返回大廳</a>
             <span>NEONCARD COMICS</span>
-            <button type="button" class="archive-jump" id="resumeBook">接續閱讀</button>
+            <div class="archive-map-actions"><button type="button" class="story-map-button" data-story-map data-chapter="main_1">地圖 ↗</button><button type="button" class="archive-jump" id="resumeBook">接續閱讀</button></div>
         </div>
         <header class="archive-masthead">
             <div class="archive-name"><span class="archive-kicker">霓虹漫畫誌 / CHRONICLES</span><h1>編年史<span aria-hidden="true">。</span></h1></div>
@@ -46,7 +47,8 @@
     <script src="js/data/story.js"></script>
     <script src="js/data/chronicle.js?v=4"></script>
     <script src="js/ui/chronicleArt.js?v=4"></script>
-    <script src="js/ui/chronicleMenu.js?v=5"></script>
+    <script src="js/ui/chronicleMap.js?v=6"></script>
+    <script src="js/ui/chronicleMenu.js?v=6"></script>
     <script>ChronicleMenu.mount();</script>
 </body>
 </html>

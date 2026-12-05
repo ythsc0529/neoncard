@@ -75,6 +75,13 @@
         }
         function syncControls() {
             const items=chapters(),chapter=current(),index=items.indexOf(chapter);
+            const mapButton=document.querySelector('[data-story-map]');
+            if(mapButton) {
+                const target=chapter&&!chapterState(chapter,getStoryProgress()).locked?{chapter,state:chapterState(chapter,getStoryProgress())}:continueTarget(STORY_CHAPTERS,getStoryProgress());
+                mapButton.dataset.chapter=target?.chapter.id||'main_1';
+                mapButton.dataset.node=String(Math.max(0,target?.state.nextIndex??0));
+                mapButton.disabled=busy;
+            }
             previous.disabled=busy||index<=0;next.disabled=busy||index<0||index>=items.length-1;
             resume.disabled=busy||!continueTarget(STORY_CHAPTERS,getStoryProgress());
             document.querySelectorAll('.archive-tab').forEach(button=>{const active=button.dataset.tab===tab;button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));button.disabled=busy;});
@@ -228,7 +235,7 @@
             } finally {portal?.remove();document.body.classList.remove('entering-comic');busy=false;syncControls();}
         }
         document.querySelector('.archive-paper').addEventListener('click',event=>{
-            const button=event.target.closest('button');if(!button||button.disabled||busy) return;
+            const button=event.target.closest('button');if(!button||button.disabled||busy||button.hasAttribute('data-story-map')) return;
             if(button.dataset.tab) {void changeBook(button.dataset.tab);return;}
             if(button===next||button===previous) {const items=chapters();void turnTo(items[items.indexOf(current())+(button===next?1:-1)]);return;}
             if(button===resume) {
@@ -243,7 +250,7 @@
             if(button.dataset.chapter) void enterChapter(button.dataset.chapter,button.dataset.replay?0:Number(button.dataset.node),!!button.dataset.replay);
         });
         document.addEventListener('keydown',event=>{
-            if(busy||event.altKey||event.ctrlKey||event.metaKey||event.target.closest('button,a,input,textarea,select,summary,[contenteditable="true"]')) return;
+            if(busy||event.altKey||event.ctrlKey||event.metaKey||event.target.closest('dialog,button,a,input,textarea,select,summary,[contenteditable="true"]')) return;
             if(event.key==='ArrowRight'||event.key==='ArrowLeft') {event.preventDefault();(event.key==='ArrowRight'?next:previous).click();}
         });
         root.addEventListener('pageshow',event=>{if(event.persisted) {busy=false;document.body.classList.remove('entering-comic');syncControls();}});

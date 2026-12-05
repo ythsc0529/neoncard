@@ -35,7 +35,7 @@
         let finishing=false, leaving=false, rendered=0, scrollFrame=0, persistTimer=0;
         const shell=document.createElement('div'); shell.className='comic-shell';
         shell.style.setProperty('--chapter-accent',Chronicle.chapters[chapterId].color);
-        shell.innerHTML=`<header class="comic-toolbar"><a href="${route('story_menu.html',chapterId,nodeIndex)}">返回編年史</a><span>第 ${chapter.chapter_number} 話 · 滑動閱讀</span><button type="button" id="comicRestart">本段重讀</button></header>
+        shell.innerHTML=`<header class="comic-toolbar"><a href="${route('story_menu.html',chapterId,nodeIndex)}">返回編年史</a><span>第 ${chapter.chapter_number} 話 · 滑動閱讀</span><button type="button" class="story-map-button" data-story-map data-chapter="${esc(chapterId)}" data-node="${nodeIndex}">地圖 ↗</button><button type="button" id="comicRestart">本段重讀</button></header>
             <div class="comic-meter" role="progressbar" aria-label="目前閱讀位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
             <main class="comic-book" id="comicBook"><div class="comic-masthead"><span>NEONCARD CHRONICLES</span><span>主傳 / ${String(chapter.chapter_number).padStart(2,'0')}</span></div>
             <div class="comic-title"><div class="comic-issue" aria-hidden="true">${String(chapter.chapter_number).padStart(2,'0')}</div><div><small>${esc(Chronicle.chapters[chapterId].place)}</small><h1>${esc(chapter.title)}</h1><p>向下閱讀，在交錯的視角間跟隨故事。</p></div></div>
@@ -93,7 +93,7 @@
         }
         function trackPosition() {
             scrollFrame=0;
-            if(leaving) return;
+            if(leaving||document.getElementById('chronicleMap')?.open) return;
             const top=shell.querySelector('.comic-toolbar').getBoundingClientRect().height;
             const rect=book.getBoundingClientRect();
             const range=Math.max(1,rect.height-root.innerHeight+top);
