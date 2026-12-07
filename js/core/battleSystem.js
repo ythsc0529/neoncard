@@ -656,7 +656,7 @@ const BattleSystem = {
                     break;
                 case 'damage_random':
                     const brownianScene = attacker.name === '愛因斯坦' && !!window.SignatureMotion?.event;
-                    const randDmg = brownianScene
+                    const randDmg = brownianScene || hasSignatureResult
                         ? Math.floor(window.GameRandom() * (effect.max - effect.min + 1)) + effect.min
                         : await Animations.showRandomNumber(effect.min, effect.max, '隨機傷害');
                     if (brownianScene) {
@@ -665,7 +665,9 @@ const BattleSystem = {
                             damage: randDmg, min: effect.min, max: effect.max, target: defender.name
                         });
                     }
-                    await this.applyDamage(attacker, defender, randDmg);
+                    const randomDamageResult = await this.applyDamage(attacker, defender, randDmg);
+                    await signature({ rolled: randDmg, damage: randomDamageResult.damage || 0,
+                        outcome: randomDamageResult.dodged ? 'dodged' : randomDamageResult.blocked ? 'blocked' : 'hit' });
                     break;
                 case 'damage_atk_mult':
                     await this.applyDamage(attacker, defender, Math.floor(attacker.atk * effect.mult));
@@ -790,9 +792,11 @@ const BattleSystem = {
                 // --- HEAL EFFECTS ---
                 case 'heal':
                     if (window.SoundManager) SoundManager.play('heal');
+                    const directHealBefore = attacker.hp;
                     attacker.hp = Math.min(attacker.maxHp, attacker.hp + effect.value);
                     GameState.addLog(`${attacker.name} 恢復 ${effect.value} HP`, 'heal');
                     Animations.showHeal(Animations.getCardEl(attacker), effect.value);
+                    await signature({ heal: attacker.hp - directHealBefore });
                     break;
                 case 'heal_max_hp_percent':
                     const hAmt = Math.floor(attacker.maxHp * (effect.value || effect.percent || 0) / 100);
@@ -2140,18 +2144,24 @@ const BattleSystem = {
                 case 'dodge_buff':
                     attacker.statusEffects.push({ type: 'dodge', name: '閃避提升', chance: effect.value, turns: effect.turns || 1 });
                     GameState.addLog(`${attacker.name} 閃避率增加 ${effect.value}%，持續 ${effect.turns || 1} 回合`, 'skill');
+                    await signature({ dodge: effect.value, turns: effect.turns || 1 });
                     break;
                 case 'damage_buff_atk_resource':
-                    await this.applyDamage(attacker, defender, effect.damage);
+                    const forwardDamage = await this.applyDamage(attacker, defender, effect.damage);
                     attacker.atk += effect.atk_buff;
                     attacker.resources[effect.resource] = (attacker.resources[effect.resource] || 0) + effect.resource_amount;
                     GameState.addLog(`造成傷害，攻擊力提升且獲得資源`, 'skill');
+                    await signature({ damage: forwardDamage.damage || 0, outcome: forwardDamage.dodged ? 'dodged' : forwardDamage.blocked ? 'blocked' : 'hit',
+                        atkGain: effect.atk_buff, atk: attacker.atk, forward: attacker.resources[effect.resource] });
                     break;
                 case 'damage_heal_resource':
-                    await this.applyDamage(attacker, defender, effect.damage);
+                    const reverseDamage = await this.applyDamage(attacker, defender, effect.damage);
+                    const reverseHealBefore = attacker.hp;
                     attacker.hp = Math.min(attacker.maxHp, attacker.hp + effect.heal);
                     attacker.resources[effect.resource] = (attacker.resources[effect.resource] || 0) + effect.resource_amount;
                     GameState.addLog(`造成傷害，恢復血量且獲得資源`, 'skill');
+                    await signature({ damage: reverseDamage.damage || 0, outcome: reverseDamage.dodged ? 'dodged' : reverseDamage.blocked ? 'blocked' : 'hit',
+                        heal: attacker.hp - reverseHealBefore, reverse: attacker.resources[effect.resource] });
                     break;
                 case 'domain_expansion':
                     attacker.maxHp += effect.max_hp;
@@ -2159,6 +2169,7 @@ const BattleSystem = {
                     attacker.atk += effect.atk;
                     attacker.statusEffects.push({ type: 'immunity', name: '領域展開', hits: 99, turns: effect.turns });
                     GameState.addLog(`${attacker.name} 領域展開！`, 'skill');
+                    await signature({ turns: effect.turns });
                     break;
                 case 'copy_enemy_standby':
                     const oppState = GameState.getOpponent();
@@ -2181,9 +2192,11 @@ const BattleSystem = {
                     GameState.addLog(`${defender.name} 下次攻擊有 ${effect.miss_chance}% 機率無效`, 'skill');
                     break;
                 case 'heal_and_regen':
+                    const regenHealBefore = attacker.hp;
                     attacker.hp = Math.min(attacker.maxHp, attacker.hp + effect.heal);
                     attacker.statusEffects.push({ type: 'regen', name: '再生', heal: effect.regen, turns: effect.turns });
                     GameState.addLog(`${attacker.name} 恢復並獲得再生效果`, 'heal');
+                    await signature({ heal: attacker.hp - regenHealBefore, regen: effect.regen, turns: effect.turns });
                     break;
                 case 'damage_multi_chance':
                     for (let i = 0; i < effect.hits; i++) {
@@ -2348,8 +2361,10 @@ const BattleSystem = {
                     GameState.addLog(`${defender.name} 受到侵蝕`, 'skill');
                     break;
                 case 'transform_chance':
-                    if (await Animations.probabilityRoll(effect.chance, '變形判定')) {
+                    if (await roll(effect.chance, '變形判定')) {
                         await this.evolveCharacter(attacker, effect.target);
+                    } else {
+                        await signature({ success: false });
                     }
                     break;
                 case 'lifesteal_next_attack':
@@ -2539,8 +2554,10 @@ const BattleSystem = {
                     GameState.addLog(`${defender.name} 的攻擊力被化為0了`, 'status');
                     break;
                 case 'double_atk_permanent':
+                    const doubleAtkBefore = attacker.atk;
                     attacker.atk *= 2;
                     GameState.addLog(`${attacker.name} 攻擊力永久翻倍！`, 'skill');
+                    await signature({ beforeAtk: doubleAtkBefore, atk: attacker.atk });
                     break;
                 case 'redraw_enemy_standby':
                     {
@@ -2808,9 +2825,11 @@ const BattleSystem = {
                 // damage_self_max_hp_percent handled above
 
                 case 'set_enemy_atk_zero_timed': // 開發者-程式改寫
+                    const rewrittenAtkBefore = defender.atk;
                     defender.statusEffects.push({ type: 'atk_zero', name: '格式清空', turns: effect.turns || 3, original_atk: defender.atk });
                     defender.atk = 0;
                     GameState.addLog(`${defender.name} 攻擊力被清零！${effect.turns}回合`, 'status');
+                    await signature({ beforeAtk: rewrittenAtkBefore, turns: effect.turns || 3 });
                     break;
 
                 case 'summon_and_buff_per_type': // 被信仰之人-被信仰 (handled in gameState passive)

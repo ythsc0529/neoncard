@@ -293,7 +293,9 @@ const GameState = {
 
             let rollSuccess = true;
             if (chance > 0 && chance < 100) {
-                rollSuccess = await Animations.probabilityRoll(chance, `${card.name} 復活判定`);
+                rollSuccess = card.name === '死靈法師' && window.SignatureMotion?.scenes?.necroPact
+                    ? Math.floor(window.GameRandom() * 100) + 1 <= chance
+                    : await Animations.probabilityRoll(chance, `${card.name} 復活判定`);
             }
 
             if (chance > 0 && rollSuccess) {
@@ -302,7 +304,9 @@ const GameState = {
                 const chanceMsg = decay > 0 ? ` (成功機率: ${chance}%)` : '';
                 this.addLog(`${card.name} 觸發被動 [${card.passive.name}] 復活了！${chanceMsg}`, 'status');
                 if (card.name === '鳳凰') await window.SignatureMotion?.event('v10PhoenixRise', { result: '浴火重生・復活成功！', hp: card.hp });
-                await Animations.reviveEffect(card.name, card.hp);
+                if (card.name === '死靈法師' && window.SignatureMotion?.scenes?.necroPact) {
+                    await window.SignatureMotion.event('necroPact', { success: true, hp: card.hp });
+                } else await Animations.reviveEffect(card.name, card.hp);
 
                 if (effect.action === 'draw_revive_limited') {
                     // Draw cards to standby (not overwrite allCards)
@@ -320,6 +324,7 @@ const GameState = {
                 return true;
             }
             if (card.name === '鳳凰') await window.SignatureMotion?.event('v10PhoenixRise', { result: '火種熄滅・復活失敗' });
+            if (card.name === '死靈法師') await window.SignatureMotion?.event('necroPact', { success: false });
         }
         return false;
     },
@@ -738,7 +743,8 @@ const GameState = {
                 if (drawn.length > 0) {
                     this.addLog(`${card.name} 被動：抽取了 ${drawn.map(d => d.name).join(', ')}`, 'skill');
                     if (card.name === '魔眼') await Animations.drawCards(drawn, { scene: 'eyeBurn' });
-                    else Animations.drawCards(drawn);
+                    else if (card.name === '開發者') await Animations.drawCards(drawn, { scene: 'devStorage' });
+                    else await Animations.drawCards(drawn);
                 }
                 break;
             case 'add_resource': // 小米-研發, 高鐵-速度, Peter-特選
@@ -880,7 +886,18 @@ const GameState = {
                 }
                 break;
             case 'set_atk':
-                if (trigger === 'on_skill_success') {
+                if (effect.trigger === 'on_skill_count') {
+                    if (trigger !== 'on_skill_count' || (effect.skill && args.skillName !== effect.skill)) break;
+                    if (!card.resources) card.resources = {};
+                    const skillCounts = card.resources.skill_counts || (card.resources.skill_counts = {});
+                    const skillKey = effect.skill || 'all';
+                    skillCounts[skillKey] = (skillCounts[skillKey] || 0) + 1;
+                    if (skillCounts[skillKey] === effect.count) {
+                        card.atk = effect.value;
+                        this.addLog(`${card.name} 被動 [${card.passive.name}]：ATK 設為 ${effect.value}`, 'skill');
+                        if (card.name === '綠褲子') await window.SignatureMotion?.event('greenHornet', { count: skillCounts[skillKey], atk: card.atk });
+                    }
+                } else if (trigger === 'on_skill_success') {
                     card.atk = effect.value;
                 }
                 break;
@@ -1154,6 +1171,7 @@ const GameState = {
                         if (oppCard) {
                             oppCard.hp -= (effect.damage || 200);
                             this.addLog(`${card.name} 虛式「茈」！對 ${oppCard.name} 造成 ${effect.damage} 傷害！`, 'damage');
+                            if (card.name === '嗚條烏') await window.SignatureMotion?.event('wuHollow', { damage: effect.damage || 200, target: oppCard.name });
                         }
                     }
                 }
@@ -1570,7 +1588,7 @@ const GameState = {
             // Self kill chance (賦能哥-天才少年, 越野摩托車-翻車)
             case 'self_kill_chance':
                 let selfKillFatal = false;
-                if (card.name === '越野摩托車' && window.SignatureMotion?.scenes?.dirtCrash) {
+                if (card.name === '越野摩托車') {
                     selfKillFatal = Math.floor(window.GameRandom() * 100) + 1 <= effect.chance;
                     if (selfKillFatal) {
                         card.hp = 0;
@@ -1843,6 +1861,9 @@ const GameState = {
 
         if (this.turnCount > 0 && this.turnCount % effect.interval === 0) {
             switch (effect.action) {
+                case 'draw': // 開發者-localstorage
+                    await this.processPassive(card, 'on_turn_interval');
+                    break;
                 case 'summon': // 奧沙利文-147
                     const owner = this.player1.battleCard === card ? 'player1' : 'player2';
                     const targetChar = getCharacterByName(effect.target);

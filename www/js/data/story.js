@@ -724,7 +724,8 @@ const STORY_CHAPTERS = [
                 },
                 rules: {
                     customStats: { // 魔眼被EMP清空防禦，維持300血量，讓赫特容易擊殺
-                        '魔眼': { hp: 300, maxHp: 300 }
+                        // 暫停本戰燃盡：單角牌庫只會再次抽到魔眼，造成無限替補。
+                        '魔眼': { hp: 300, maxHp: 300, passive: null }
                     }
                 }
             },

@@ -1,0 +1,65 @@
+/* Two new shot sequences. Neither uses the previous corridor or orbit-and-trench composition. */
+.n26-stage{background:#cec5d2;padding-top:3.8vh;gap:10px}
+.n26-stage header{max-width:100%;background:#e6c274}
+.n26-art{max-width:760px;overflow:hidden}
+.n26-art text{fill:#171717;stroke:none;font-weight:1000;font-size:23px}
+.n26-art .n26-damage{font-size:26px}.n26-art .n26-resource-zero{font-size:20px}
+.n26-stage .v21-result{width:min(94%,850px);font-size:clamp(22px,2.7vw,34px);line-height:1.35}
+/* Domain: eye close-up, paired hand seal, ink flood, then halted incoming blade. */
+.n26-domain-close{transform:translateY(80px);opacity:0;transition:transform .6s,opacity .3s}
+.phase-1 .n26-domain-close{transform:none;opacity:1}
+.phase-2 .n26-domain-close{transform:translate(-60px,-520px) rotate(-6deg);opacity:0;transition:transform .7s,opacity .18s .28s}
+.n26-lifted-fold{transform-origin:0 0;transition:transform .8s .3s}
+.phase-1 .n26-lifted-fold{transform:translate(-3px,-24px) rotate(-9deg)}
+.n26-open-eye{opacity:0;transition:opacity .4s .65s}.phase-1 .n26-open-eye{opacity:1}
+.n26-lift-hand{transform:translate(25px,35px);transition:transform .9s .2s}.phase-1 .n26-lift-hand{transform:translateY(-10px)}
+.n26-seal-close{transform:translateY(70px);transition:transform 1s .7s}.phase-1 .n26-seal-close{transform:none}
+.n26-ink-pool{transform-origin:117px 391px;transform:scale(.05);transition:transform 1.2s .7s}
+.phase-1 .n26-ink-pool{transform:scale(2)}.phase-2 .n26-ink-pool{transform:scale(18,48);transition:transform 1.25s}
+.n26-void{opacity:0;transition:opacity .6s .55s}.phase-2 .n26-void{opacity:1}
+.n26-white-vault{transform-origin:200px 130px;transform:scaleY(.08);transition:transform 1.4s .5s}
+.phase-2 .n26-white-vault{transform:scaleY(1)}
+.n26-vault-edge{stroke-dasharray:420;stroke-dashoffset:420;transition:stroke-dashoffset 1.4s .6s}.phase-2 .n26-vault-edge{stroke-dashoffset:0}
+.n26-domain-caster{opacity:0;transform:translateY(23px);transition:opacity .5s,transform 1.1s}.phase-2 .n26-domain-caster{opacity:1;transform:none}
+.n26-domain-enemy{opacity:1;transition:opacity 1s .5s}.phase-2 .n26-domain-enemy{opacity:.45}
+.n26-domain-caster .n26-seal-arms{transform:translateY(20px);transition:transform .7s .5s}.phase-2 .n26-domain-caster .n26-seal-arms{transform:none}
+.n26-approach-blade{opacity:0;transform:translateX(180px)}
+.phase-2 .n26-approach-blade{animation:n26-blade 2.7s .45s both}
+@keyframes n26-blade{0%{opacity:1;transform:translateX(180px)}20%{opacity:1;transform:translateX(28px)}50%{opacity:1;transform:translateX(-55px)}75%{opacity:1;transform:translateX(-83px)}100%{opacity:1;transform:translateX(-92px)}}
+.n26-distance-slices{opacity:0;transform:translateX(55px);transition:transform 1.6s 1s,opacity .5s 1s}.phase-2 .n26-distance-slices{transform:none;opacity:1}
+.n26-domain-ticks{opacity:0;transform:translateY(15px);transition:transform .5s,opacity .4s}.phase-3 .n26-domain-ticks{opacity:1;transform:none}
+.n26-star{opacity:0;transition:opacity .8s .6s}.phase-2 .n26-star{opacity:1}.phase-2 .n26-star-1{transition-delay:1s}.phase-2 .n26-star-2{transition-delay:1.4s}
+.n26-tide-lines{stroke-dasharray:450;stroke-dashoffset:450;transition:stroke-dashoffset 2s .6s}.phase-2 .n26-tide-lines{stroke-dashoffset:0}
+.phase-4 .n26-white-vault{transform:scaleY(0);transition:transform .3s}.phase-4 .n26-ink-pool{transform:scale(.01);transition:transform .3s}
+/* Hollow: fingertip compression in a separate close-up, low-angle lunge, projectile through the panel border. */
+.n26-hollow-close{transform:translateX(-430px);transition:transform .7s,opacity .5s}.phase-1 .n26-hollow-close{transform:none}
+.phase-2 .n26-hollow-close{transform:translate(450px,-80px) rotate(9deg);opacity:0;transition:transform .7s,opacity .18s .28s}
+.n26-compress-left{transform:translateX(-35px);transition:transform 1.4s .3s}.n26-compress-right{transform:translateX(35px);transition:transform 1.4s .3s}
+.phase-1 .n26-compress-left,.phase-1 .n26-compress-right{transform:none}
+.n26-thread-blue,.n26-thread-red{stroke-dasharray:330;stroke-dashoffset:330;transition:stroke-dashoffset 1.5s .4s}
+.phase-1 .n26-thread-blue,.phase-1 .n26-thread-red{stroke-dashoffset:0}
+.n26-pinpoint{transform-origin:222px 332px;transform:scale(1.8);opacity:0;transition:transform 1.5s .5s,opacity .4s .5s}.phase-1 .n26-pinpoint{transform:scale(.55);opacity:1}
+.n26-launch-figure{opacity:0;transform:translateX(-45px);transition:transform .8s,opacity .4s}.phase-2 .n26-launch-figure{opacity:1;transform:none}
+.n26-push-arm{transform-origin:30px -13px;transform:rotate(35deg);transition:transform .6s .5s}.phase-2 .n26-push-arm{transform:rotate(-4deg)}
+.n26-brace-arm{transform:translate(-10px,15px);transition:transform .6s .4s}.phase-2 .n26-brace-arm{transform:none}
+.n26-launch-caster{transform-origin:93px 369px}.phase-2 .n26-launch-caster{animation:n26-lunge 1.15s .5s both}
+@keyframes n26-lunge{0%{transform:translate(-17px,14px) rotate(-8deg)}55%{transform:translate(24px,-3px) rotate(5deg)}100%{transform:translate(12px,0)}}
+.n26-projectile{opacity:0;transform-origin:239px 254px}
+.phase-2 .n26-projectile{animation:n26-projectile 2.7s .65s both}
+@keyframes n26-projectile{0%{opacity:0;transform:translate(-67px,20px) scale(.09)}15%{opacity:1;transform:translate(-53px,18px) scale(.35)}48%{opacity:1;transform:translate(30px,-9px) scale(1)}80%{opacity:1;transform:translate(190px,-35px) scale(1.4)}100%{opacity:0;transform:translate(310px,-55px) scale(1.6)}}
+.n26-shot-wake{opacity:0;transform-origin:163px 279px;transform:scaleX(0);transition:transform 1.2s .9s,opacity .25s .9s}.phase-2 .n26-shot-wake{opacity:.8;transform:scaleX(1)}
+.n26-wake-core{stroke-dasharray:320;stroke-dashoffset:320;transition:stroke-dashoffset 1.2s 1s}.phase-2 .n26-wake-core{stroke-dashoffset:0}
+.phase-3 .n26-shot-wake{opacity:.15;transition:opacity .7s}.phase-3 .n26-wake-core{opacity:.2;transition:opacity .7s}
+.n26-impact-panel>path{transition:opacity .2s 1.8s}.phase-2 .n26-impact-panel>path{opacity:0}
+.n26-frame-fragments{opacity:0;transition:opacity .1s 1.7s}.phase-2 .n26-frame-fragments{opacity:1}
+.phase-3 .n26-frame-fragments{opacity:0;transition:opacity .7s}
+.n26-frame-a,.n26-frame-b,.n26-frame-c,.n26-frame-d{transition:transform 1.1s 1.8s}
+.phase-2 .n26-frame-a{transform:translate(-28px,-35px) rotate(-12deg);transform-origin:263px 140px}
+.phase-2 .n26-frame-b{transform:translate(-25px,18px) rotate(16deg);transform-origin:263px 350px}
+.phase-2 .n26-frame-c{transform:translate(40px,-30px) rotate(25deg);transform-origin:380px 150px}
+.phase-2 .n26-frame-d{transform:translate(30px,25px) rotate(-20deg);transform-origin:380px 350px}
+.n26-hollow-enemy{transform-origin:324px 350px;transition:transform .45s 1.8s}.phase-2 .n26-hollow-enemy{transform:translate(20px,8px) rotate(9deg)}
+.n26-hit-ribbons{opacity:0;transition:opacity .3s 1.8s}.phase-2 .n26-hit-ribbons{opacity:1}.phase-3 .n26-hit-ribbons{opacity:.3;transition:opacity .7s}
+.n26-hollow-stats{opacity:0;transform:translateY(20px);transition:transform .6s,opacity .4s}.phase-3 .n26-hollow-stats{opacity:1;transform:none}
+.phase-4 .n26-frame-fragments{transform:translate(40px,-50px);opacity:0;transition:transform .3s,opacity .3s}
+@media(max-width:600px){.n26-stage{padding:4vh 15px 6vh;gap:10px}.n26-stage header{font-size:25px}.n26-stage .v21-result{font-size:22px;padding:10px}.n26-art{max-height:65vh;align-self:center}}
