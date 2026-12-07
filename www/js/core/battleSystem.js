@@ -2313,8 +2313,11 @@ const BattleSystem = {
                 case 'damage_doubling':
                     let blastCount = attacker.resources.blast_count || 0;
                     let blastDmg = (effect.base_damage || 10) * Math.pow(2, blastCount);
-                    await this.applyDamage(attacker, defender, blastDmg);
+                    const blastResult = await this.applyDamage(attacker, defender, blastDmg);
                     attacker.resources.blast_count = blastCount + 1;
+                    await signature({ count: blastCount + 1, baseDamage: blastDmg, nextDamage: blastDmg * 2,
+                        damage: blastResult?.damage ?? blastDmg,
+                        outcome: blastResult?.dodged ? 'dodged' : blastResult?.blocked || blastResult?.damage === 0 ? 'blocked' : 'hit' });
                     break;
                 case 'debuff_enemy_stats_percent':
                     defender.maxHp = Math.floor(defender.maxHp * ((100 - effect.percent) / 100));

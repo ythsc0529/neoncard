@@ -1,0 +1,88 @@
+.n27-stage{background:#ded8c1;padding-top:4vh;gap:10px}
+.n27-stage header{max-width:100%;font-size:clamp(25px,3.5vw,44px)}
+.n27-art{max-width:700px;overflow:hidden}
+.n27-art text{font-size:22px;font-weight:1000;stroke:none;fill:#171717}
+.n27-art .n27-sfx{font-size:32px}.n27-art .n27-small{font-size:19px}.n27-art .n27-light{fill:#eee6c9}
+.n27-art .n27-skill-name{font-size:24px}.n27-art .n27-tea-name{font-size:22px}
+.n27-stage .v21-result{width:min(94%,860px);font-size:clamp(22px,2.7vw,33px);line-height:1.4}
+.n27-stage .v21-result span{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.n27-tea-portrait{height:100%;display:flex;justify-content:center;align-items:center}.n27-tea-portrait .battle-character-art{width:100%;height:100%}.n27-tea-portrait .character-art{width:100%;height:100%;max-height:100%}.n27-tea-portrait svg{width:100%;height:100%;object-fit:contain}
+/* Bicycle: macro crank cut, outward assembly, complete vehicle braking into frame. */
+.n27-crank-close{transform:translateY(480px);transition:transform .55s,opacity .3s}
+.phase-1 .n27-crank-close{transform:none}.phase-2 .n27-crank-close{transform:translateY(-480px);opacity:0;transition:transform .65s,opacity .25s .25s}
+.n27-crank{transform-origin:200px 241px}.phase-1 .n27-crank{animation:n27-crank .6s linear infinite}
+@keyframes n27-crank{to{transform:rotate(360deg)}}
+.n27-cycle{transform:translateX(-390px);transition:transform .7s}.phase-1 .n27-cycle{transform:none}
+.phase-2 .n27-cycle{transform:scaleX(1.06);transform-origin:200px 310px;opacity:0;transition:opacity .5s 1.1s,transform 1s}
+.n27-fit-tank{transform:translateY(-320px);opacity:0}.n27-fit-engine{transform:translate(-220px,50px);opacity:0}.n27-fit-fork{transform:translate(180px,-80px);opacity:0}
+.phase-2 .n27-fit-tank,.phase-2 .n27-fit-engine,.phase-2 .n27-fit-fork{animation:n27-assemble 1.8s .3s both}
+@keyframes n27-assemble{35%,65%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+.n27-new-motor{opacity:0;transform:translateX(-70px)}.phase-2 .n27-new-motor{animation:n27-brake 2.3s 1.1s both}
+@keyframes n27-brake{0%{opacity:0;transform:translateX(-70px)}30%{opacity:1}65%{opacity:1;transform:translateX(17px) rotate(-3deg)}100%{opacity:1;transform:none}}
+.n27-motor-dust{opacity:0;transform-origin:70px 350px}.phase-2 .n27-motor-dust{animation:n27-dust 2.2s 1s both}
+@keyframes n27-dust{0%{opacity:0;transform:scale(.1)}40%{opacity:1}100%{opacity:0;transform:translate(-45px,0) scale(1.5)}}
+.phase-4 .n27-new-motor{transform:translateX(430px);opacity:0;animation:none;transition:transform .3s,opacity .3s}
+/* Stellar succession: broken hemispheres, inward debris, then an identifiable new world. */
+.n27-old-top,.n27-old-bottom{transition:transform 1.6s,opacity 1s}
+.n27-planet-crack{stroke-dasharray:380;stroke-dashoffset:380;transition:stroke-dashoffset 1.4s}
+.phase-1 .n27-planet-crack{stroke-dashoffset:0}
+.phase-2 .n27-old-top{transform:translate(-65px,-160px) rotate(-13deg);opacity:0}
+.phase-2 .n27-old-bottom{transform:translate(80px,165px) rotate(15deg);opacity:0}
+.phase-2 .n27-planet-crack{opacity:0;transition:opacity .6s}
+.n27-star-debris{opacity:0}.phase-2 .n27-star-debris{animation:n27-debris-cloud 2.4s both}
+@keyframes n27-debris-cloud{0%,90%{opacity:1}100%{opacity:0}}
+.n27-debris{transform-origin:200px 227px}.phase-2 .n27-debris{animation:n27-infall 2.2s .2s both}
+.phase-2 .n27-debris-1{animation-delay:.3s}.phase-2 .n27-debris-2{animation-delay:.4s}.phase-2 .n27-debris-3{animation-delay:.5s}.phase-2 .n27-debris-4{animation-delay:.6s}.phase-2 .n27-debris-5{animation-delay:.7s}
+@keyframes n27-infall{0%{transform:rotate(0) scale(1.5)}100%{transform:rotate(300deg) scale(0)}}
+.n27-star-spiral{stroke-dasharray:1700;stroke-dashoffset:1700;opacity:0}.phase-2 .n27-star-spiral{animation:n27-spiral 2.8s both}
+@keyframes n27-spiral{0%{opacity:0;stroke-dashoffset:1700}25%{opacity:1}80%{opacity:1;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:0}}
+.n27-star-seed{opacity:0;transform-origin:200px 227px}.phase-2 .n27-star-seed{animation:n27-seed 2.4s both}
+@keyframes n27-seed{0%{opacity:0;transform:scale(.1)}40%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(2)}100%{opacity:0;transform:scale(.2)}}
+.n27-new-planet{opacity:0;transform:scale(0);transform-origin:200px 227px;transition:transform 1.2s 2s,opacity .4s 2s}
+.phase-2 .n27-new-planet{opacity:1;transform:scale(1)}
+.n27-planet-labels{opacity:0;transition:opacity .5s}.phase-3 .n27-planet-labels{opacity:1}
+.phase-4 .n27-new-planet{transform:translateY(-360px) scale(.3);opacity:0;transition:transform .3s,opacity .3s}
+/* Blast: one connected press, a tracing cable and two offset eruption columns. */
+.n27-worker{transform:translateX(-150px);transition:transform .8s}.phase-1 .n27-worker{transform:none}
+.n27-worker-close{transform:translateY(470px);transition:transform .55s,opacity .3s}.phase-1 .n27-worker-close{transform:none}.phase-2 .n27-worker-close{transform:translateY(-470px);opacity:0;transition:transform .6s,opacity .2s .25s}
+.n27-press-arms{transform:translateY(-36px);transition:transform .35s}.phase-2 .n27-press-arms{transform:translateY(16px);transition-delay:.25s}
+.n27-plunger{transform:translateY(-26px);transition:transform .35s .25s}.phase-2 .n27-plunger{transform:translateY(20px)}
+.n27-fuse{stroke-dasharray:210;stroke-dashoffset:210}.phase-2 .n27-fuse{animation:n27-fuse .9s .6s both}
+@keyframes n27-fuse{to{stroke-dashoffset:0}}
+.n27-boom-back,.n27-boom-front{opacity:0;transform:scale(.01);transform-origin:302px 325px}
+.phase-2 .n27-boom-back{animation:n27-boom 1.5s 1.35s both}.phase-2 .n27-boom-front{animation:n27-boom 1.65s 1.65s both}
+@keyframes n27-boom{0%{opacity:0;transform:scale(.01)}15%{opacity:1;transform:scale(1.08,.7)}45%{opacity:1;transform:scale(.95,1.12)}100%{opacity:.85;transform:scale(1)}}
+.n27-blast-rock{transition:opacity .15s 1.45s}.phase-2 .n27-blast-rock{opacity:0}
+.n27-rock-chips{opacity:0;transform:translateY(70px);transition:transform 1s 1.5s,opacity .2s 1.5s}.phase-2 .n27-rock-chips{opacity:1;transform:translateY(-30px)}
+.phase-3 .n27-boom-back,.phase-3 .n27-boom-front{opacity:.25;animation:none;transform:none;transition:opacity .7s}
+.n27-blast-stats{opacity:0;transition:opacity .5s}.phase-3 .n27-blast-stats{opacity:1}
+/* Copy: a full eye cut and a staggered, matching gesture across two diagonal panels. */
+.n27-eye-close{transform:translateX(-410px);transition:transform .6s,opacity .3s}.phase-1 .n27-eye-close{transform:none}
+.phase-2 .n27-eye-close{transform:translateX(410px);opacity:0;transition:transform .65s,opacity .2s .3s}
+.n27-iris{transform-origin:203px 242px}.phase-1 .n27-iris{animation:n27-eye-turn 1.9s both}
+@keyframes n27-eye-turn{0%{transform:scaleY(.05) rotate(-100deg)}40%{transform:scaleY(1) rotate(-70deg)}100%{transform:rotate(0)}}
+.n27-observed .n27-copy-arms,.n27-copy-ninja .n27-copy-arms{transform:translateY(28px) rotate(18deg);transform-origin:0 0}
+.phase-2 .n27-observed .n27-copy-arms{transform:none;transition:transform .7s .7s}
+.phase-2 .n27-copy-ninja .n27-copy-arms{transform:none;transition:transform .7s 1.2s}
+.n27-copy-ray{stroke-dasharray:280;stroke-dashoffset:280;opacity:0}.phase-2 .n27-copy-ray{stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset 1s .8s,opacity .3s .8s}
+.n27-copy-seal{opacity:0;transform:translateY(70px) rotate(-4deg);transform-origin:200px 390px;transition:opacity .3s,transform .5s}
+.phase-3 .n27-copy-seal{opacity:1;transform:none}.phase-4 .n27-copy-seal{opacity:0;transform:scaleY(0)}
+.phase-4 .n27-copy-ray{opacity:0;transform:scaleY(0);transition:transform .3s,opacity .3s}
+/* Tea: picking, kettle tilt, an open pot, an actual pour, and steam lifting the portrait. */
+.n27-pick-hand{transform:translate(80px,-100px);transition:transform 1s .15s}.phase-1 .n27-pick-hand{transform:none}
+.n27-falling-leaves{transform-origin:194px 106px;opacity:0}.phase-1 .n27-falling-leaves{animation:n27-leaf-drop 1.5s .7s both}
+@keyframes n27-leaf-drop{0%{opacity:1;transform:none}90%{opacity:1}100%{opacity:0;transform:translate(-49px,151px) rotate(80deg)}}
+.n27-tea-lid{transform:translate(-25px,-72px);transition:transform .5s 1.3s}.phase-2 .n27-tea-lid{transform:none}
+.n27-kettle{transform:translate(100px,-100px);transform-origin:288px 145px;transition:transform 1s}.phase-1 .n27-kettle{transform:none}.phase-2 .n27-kettle{transform:rotate(-18deg)}
+.n27-hot-water{stroke-dasharray:160;stroke-dashoffset:160;opacity:0}.phase-2 .n27-hot-water{animation:n27-water 1.4s .25s both}
+@keyframes n27-water{0%{opacity:0;stroke-dashoffset:160}25%,70%{opacity:1;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:0}}
+.n27-teapot{transform-origin:210px 278px;transition:transform .7s 1.5s}.phase-2 .n27-teapot{transform:rotate(17deg)}
+.n27-tea-swirl{opacity:0;transform-origin:148px 268px}.phase-2 .n27-tea-swirl{animation:n27-steep 2s .4s both}
+@keyframes n27-steep{0%{opacity:0;transform:rotate(0) scale(.5)}40%,70%{opacity:1}100%{opacity:0;transform:rotate(160deg) scale(1)}}
+.n27-tea-pour{stroke-dasharray:130;stroke-dashoffset:130;opacity:0}.phase-2 .n27-tea-pour{animation:n27-water 1.3s 1.8s both}
+.n27-steam{opacity:0;transform:translateY(30px);transition:transform 1.5s 2s,opacity .6s 2s}.phase-2 .n27-steam{transform:none;opacity:1}
+.n27-tea-branch,.n27-pick-hand,.n27-kettle{opacity:1}.phase-2 .n27-tea-branch,.phase-2 .n27-pick-hand{opacity:0;transition:opacity .4s}
+.phase-3 .n27-kettle{opacity:0;transition:opacity .4s}.phase-3 .n27-teapot{transform:none;transition:transform .5s}
+.n27-tea-reveal{opacity:0;transform:translateY(30px);transition:transform .7s,opacity .5s}.phase-3 .n27-tea-reveal{opacity:1;transform:none}
+.phase-4 .n27-teapot,.phase-4 .n27-teacup{transform:translateX(-400px);transition:transform .3s}
+@media(max-width:600px){.n27-stage{padding:4vh 15px 6vh;gap:10px}.n27-stage header{font-size:25px;padding:8px 12px}.n27-stage .v21-result{font-size:22px;padding:10px}.n27-art{max-height:64vh}}

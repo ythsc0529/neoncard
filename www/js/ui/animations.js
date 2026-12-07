@@ -543,6 +543,9 @@ const Animations = {
 
     // Character-specific manga panels. The result stays visible before play resumes.
     async characterMoment(kind, details = {}) {
+        if (kind === 'copy' && window.SignatureMotion?.scenes?.momentCopy) {
+            return window.SignatureMotion.preview('momentCopy', details);
+        }
         if (kind === 'replace' && window.SignatureMotion?.scenes?.momentReplace) {
             return window.SignatureMotion.preview('momentReplace', details);
         }

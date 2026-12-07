@@ -1,0 +1,173 @@
+/* Each film owns its screen composition, shot changes, timing and result treatment. */
+[data-film]{position:absolute;inset:0;overflow:hidden;isolation:isolate}
+[data-film] svg{display:block;overflow:visible}
+[data-film] text{font-family:'Noto Sans TC',system-ui,sans-serif;fill:#171717;stroke:none;font-weight:1000}
+[data-film] strong,[data-film] b,[data-film] small,[data-film] span{display:block}
+[data-film] .f28-result{opacity:0}
+/* SHADOW CHASE: the camera travels horizontally through a street, never into a portrait frame. */
+.f28-bike-film{background:#7c897e}
+.f28-bike-city{position:absolute;width:200%;height:100%;left:0;top:0;object-fit:cover}
+.phase-1 .f28-bike-city{animation:f28-street-track 6.5s linear both}
+@keyframes f28-street-track{to{transform:translateX(-35%)}}
+.f28-bike-mural{position:absolute;right:5%;top:6%;font-size:clamp(39px,7vw,94px);line-height:.95;transform:rotate(-7deg);color:#f4ebcb;text-shadow:4px 4px #303c36;z-index:2}
+.f28-bike-mural span{font-size:.75em;letter-spacing:.08em}
+.f28-bike-wall{position:absolute;inset:0 0 28% 0;width:100%;height:72%;opacity:0;transition:opacity .6s}
+.phase-2 .f28-bike-wall{opacity:1}
+.f28-bike-lamps{position:absolute;left:0;top:0;width:160%;height:100%;opacity:.58;pointer-events:none}
+.phase-1 .f28-bike-lamps{animation:f28-lamps 6s linear both}
+@keyframes f28-lamps{to{transform:translateX(-55%)}}
+.f28-bike-racer{position:absolute;left:-85%;bottom:21%;width:75%;max-width:600px;height:40%;z-index:3;transform-origin:50% 80%}
+.phase-1 .f28-bike-racer{animation:f28-cycle-arrive 1.7s both}
+@keyframes f28-cycle-arrive{0%{transform:translateX(-40%) rotate(2deg)}100%{transform:translateX(121%) rotate(-3deg)}}
+.phase-2 .f28-bike-racer{animation:f28-cycle-chase 2.4s both}
+@keyframes f28-cycle-chase{0%{transform:translateX(121%) rotate(-3deg)}45%{transform:translateX(135%) rotate(-6deg)}100%{transform:translate(170%,-28%) rotate(-13deg)}}
+.f28-pedal{transform-origin:186px 160px}.phase-1 .f28-pedal{animation:f28-pedal .4s linear infinite}@keyframes f28-pedal{to{transform:rotate(360deg)}}
+.f28-bike-shadow{position:absolute;width:66%;height:37%;left:24%;bottom:41%;opacity:0;transform:skewY(-18deg) scale(.35,.8);transform-origin:30% 80%;z-index:2}
+.f28-bike-shadow *{fill:#303c36!important;stroke:#303c36!important}
+.phase-2 .f28-bike-shadow{animation:f28-shadow-run 2.5s both}
+@keyframes f28-shadow-run{0%{opacity:0;transform:translateX(-10%) skewY(-18deg) scale(.35,.8)}40%{opacity:.85;transform:translateX(0) skewY(-18deg) scale(1)}100%{opacity:.85;transform:translate(52%,-8%) skewY(-18deg) scale(1)}}
+.f28-bike-scrape{position:absolute;left:5%;top:43%;font-size:clamp(28px,4vw,56px);transform:rotate(-14deg) translateX(-110%);background:#eee5bb;border-block:4px solid #171717;padding:8px 15px;opacity:0}
+.phase-2 .f28-bike-scrape{transform:rotate(-14deg);opacity:1;transition:transform .25s .7s,opacity .25s .7s}
+.phase-5 .f28-bike-racer,.phase-5 .f28-bike-shadow,.phase-5 .f28-bike-scrape{opacity:0;transition:opacity .15s}
+.phase-5 .f28-bike-shadow{animation:none;opacity:0}
+.f28-bike-rift{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform:scaleX(.02);transform-origin:66% 50%;z-index:4}
+.phase-5 .f28-bike-rift{animation:f28-wall-tear 2.1s both}
+@keyframes f28-wall-tear{0%{opacity:1;transform:scaleX(.02)}35%{opacity:1;transform:scaleX(1)}85%{opacity:1;transform:scaleX(2.2)}100%{opacity:0;transform:scaleX(2.8)}}
+.f28-bike-bricks{transform-origin:300px 400px}.phase-5 .f28-bike-bricks{animation:f28-bricks 1.9s .3s both}
+@keyframes f28-bricks{to{transform:scale(2.4) rotate(28deg);opacity:0}}
+.phase-5 .f28-bike-wall{opacity:0;transform:scale(1.15);transition:opacity .7s .4s,transform .7s .4s}
+.f28-bike-new{position:absolute;left:5%;bottom:19%;width:90%;height:52%;z-index:5;opacity:0;transform:translate(52%,-20%) scale(.2)}
+.phase-5 .f28-bike-new{animation:f28-motor-breakout 2.1s .3s both}
+@keyframes f28-motor-breakout{0%{opacity:0;transform:translate(52%,-20%) scale(.2) rotate(-19deg)}35%{opacity:1}100%{opacity:1;transform:translate(-2%,0) scale(1) rotate(-8deg)}}
+.phase-6 .f28-bike-new{animation:f28-motor-skid 1.7s both}
+@keyframes f28-motor-skid{0%{opacity:1;transform:translate(-2%,0) rotate(-8deg)}40%{opacity:1;transform:translate(6%,2%) rotate(5deg)}100%{opacity:1;transform:translate(0,0)}}
+.f28-bike-roadpaint{position:absolute;left:8%;right:6%;bottom:7%;z-index:6;color:#fff8de;transform:translateX(-80%) rotate(-8deg);text-shadow:3px 3px #3d4a40;transition:transform .5s,opacity .35s}
+.f28-bike-roadpaint strong{font-size:clamp(28px,4.5vw,63px);overflow-wrap:anywhere;line-height:1.1}.f28-bike-roadpaint small{font-size:clamp(13px,1.8vw,21px);margin-bottom:7px}.f28-bike-roadpaint i{font-size:45px;font-style:normal;letter-spacing:5px}
+.phase-3 .f28-bike-roadpaint{opacity:1;transform:rotate(-8deg)}
+.phase-4 .f28-bike-new{animation:none;transform:translateX(120%);opacity:0;transition:transform .3s,opacity .3s}
+/* GRAVITY FALL: deep full-bleed space, an empty beat, then a new body approaching in depth. */
+.f28-planet-film{background:#151e29;color:#eee7d0}
+.f28-planet-depth{position:absolute;inset:0;width:100%;height:100%}
+.f28-planet-obituary{position:absolute;left:9%;top:6%;font-size:clamp(26px,4vw,47px);border-left:5px solid #c1bc9f;padding-left:14px;z-index:2;transition:opacity 1s}
+.f28-planet-obituary span{font-size:1.8em;letter-spacing:.1em}.f28-planet-obituary i{font-style:normal;font-size:15px}
+.f28-planet-falling{position:absolute;left:29%;top:21%;width:45%;height:35%;transform:rotate(-25deg);transform-origin:50% 50%}
+.phase-1 .f28-planet-falling{animation:f28-world-fall 2.4s ease-in both}
+@keyframes f28-world-fall{0%{transform:translate(-35%,-45%) rotate(-25deg) scale(.65)}100%{transform:translate(0,75%) rotate(16deg) scale(.9,1.25)}}
+.phase-2 .f28-planet-falling{animation:f28-world-swallow 1.7s ease-in both}
+@keyframes f28-world-swallow{0%{transform:translate(0,75%) rotate(16deg) scale(.9,1.25);opacity:1}65%{opacity:1}100%{transform:translate(0,155%) rotate(37deg) scale(.08,.55);opacity:0}}
+.f28-world-crack{stroke-dasharray:230;stroke-dashoffset:230}.phase-1 .f28-world-crack{stroke-dashoffset:0;transition:stroke-dashoffset 1.5s .5s}
+.f28-planet-fragments{position:absolute;inset:0;width:100%;height:100%;opacity:0}.phase-2 .f28-planet-fragments{opacity:1}
+.phase-2 .f28-fall-chip{animation:f28-fall-chip 1.7s .2s both;transform-origin:300px 850px}.phase-2 .f28-fall-chip-2,.phase-2 .f28-fall-chip-4{animation-delay:.4s}
+@keyframes f28-fall-chip{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(390px) scale(.05);opacity:0}}
+.f28-gravity-rings{transform-origin:300px 850px}.phase-2 .f28-gravity-rings{transform:scale(.1,.02);transition:transform 1.7s}
+.f28-planet-silence{position:absolute;inset:0;background:#101820;opacity:0;z-index:3;transition:opacity .4s}.phase-5 .f28-planet-silence{opacity:1}
+.phase-5 .f28-planet-obituary{opacity:0}
+.f28-planet-whitecut{position:absolute;left:52%;bottom:-10%;height:0;width:4px;background:#fff5da;transform:rotate(19deg);z-index:4}
+.phase-6 .f28-planet-whitecut{animation:f28-cosmic-cut 1.4s both}
+@keyframes f28-cosmic-cut{0%{height:0;width:4px}45%{height:140%;width:5px;left:52%}70%{height:140%;width:55%;left:24%}100%{height:140%;width:0;left:70%}}
+.f28-planet-born{position:absolute;right:-3%;bottom:8%;height:65%;width:87%;z-index:5;opacity:0;transform:translate(85%,-140%) scale(.02)}
+.phase-6 .f28-planet-born{animation:f28-new-world 1.6s .45s both}
+@keyframes f28-new-world{0%{opacity:0;transform:translate(85%,-140%) scale(.02) rotate(60deg)}35%{opacity:1}80%{opacity:1;transform:translate(-5%,0) scale(1.12) rotate(-6deg)}100%{opacity:1;transform:translate(0,0) scale(1)}}
+.f28-planet-verdict{position:absolute;left:8%;top:9%;right:6%;z-index:6;transform:translateY(-22px);transition:opacity .65s,transform .65s}
+.f28-planet-verdict strong{font-size:clamp(65px,11vw,145px);line-height:1.15;letter-spacing:.07em;color:#f6edd2}.f28-planet-verdict small{font-size:15px;letter-spacing:.16em}.f28-planet-verdict span{font-size:clamp(15px,2vw,25px);margin-top:7px}.f28-planet-verdict em{position:absolute;top:70vh;left:0;font-style:normal;writing-mode:horizontal-tb;letter-spacing:.1em;font-size:18px;white-space:nowrap}
+.phase-3 .f28-planet-verdict{opacity:1;transform:none}
+.f28-planet-tail{position:absolute;bottom:10%;left:26%;width:3px;height:0;background:#b6a887;transform:rotate(-38deg);transform-origin:bottom;z-index:4}.phase-3 .f28-planet-tail{height:40%;transition:height 1s}
+.phase-4 .f28-planet-born{animation:none;transform:translate(90%,-90%) scale(.2);opacity:0;transition:transform .3s,opacity .3s}
+/* THROW / DIVE / DETONATE: motion crosses the page, then the result lives inside a torn crater. */
+.f28-blast-film{background:#d5c7a6}
+.f28-blast-label{position:absolute;left:5%;top:4%;font-size:clamp(65px,12vw,150px);line-height:.85;z-index:2;transform:rotate(-10deg);color:#bc6250;text-shadow:4px 4px #171717}.f28-blast-label span{margin-left:.8em}
+.f28-blast-yard{position:absolute;inset:0;width:100%;height:100%}
+.f28-blast-ground{position:absolute;inset:0;width:100%;height:100%}
+.f28-blast-shield{opacity:0}.f28-blast-film[data-outcome="blocked"] .f28-blast-shield{opacity:1}
+.phase-6 .f28-blast-film[data-outcome="dodged"] .f28-blast-target{transform:translate(95px,-50px);opacity:.4;transition:transform .3s,opacity .3s}
+.f28-blast-worker{position:absolute;width:38%;height:38%;left:5%;top:32%;transform-origin:50% 80%;z-index:3}
+.f28-throw-arm{transform-origin:34px -12px;transform:rotate(-75deg)}.phase-1 .f28-throw-arm{animation:f28-throw-arm .9s .5s both}@keyframes f28-throw-arm{to{transform:rotate(50deg)}}
+.f28-blast-charge{position:absolute;width:18%;height:16%;left:19%;top:32%;z-index:4;opacity:0}
+.phase-1 .f28-blast-charge{animation:f28-charge-arc 1.8s .6s both}
+@keyframes f28-charge-arc{0%{opacity:1;transform:translate(0,0) rotate(-30deg)}45%{opacity:1;transform:translate(180%,-155%) rotate(130deg)}100%{opacity:1;transform:translate(265%,105%) rotate(360deg)}}
+.phase-2 .f28-blast-charge{animation:f28-charge-bounce 1.1s both}
+@keyframes f28-charge-bounce{0%{opacity:1;transform:translate(265%,105%) rotate(360deg)}30%{opacity:1;transform:translate(275%,65%) rotate(395deg)}60%{opacity:1;transform:translate(283%,105%) rotate(420deg)}80%{opacity:1;transform:translate(289%,90%) rotate(430deg)}100%{opacity:1;transform:translate(292%,105%) rotate(435deg)}}
+.phase-2 .f28-blast-worker{transform:translate(-40%,70%) rotate(-65deg);transition:transform .7s .2s}
+.phase-5 .f28-blast-worker{opacity:0;transition:opacity .2s}
+.phase-3 .f28-blast-worker{top:auto;bottom:2%;left:1%;width:22%;height:28%;opacity:1;transform:none;transition:opacity .5s}
+.f28-blast-cable{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.f28-blast-signal{stroke-dasharray:600;stroke-dashoffset:600}.phase-5 .f28-blast-signal{stroke-dashoffset:0;transition:stroke-dashoffset 1.2s .2s}
+.f28-blast-trigger{position:absolute;left:0;bottom:-35%;width:100%;height:29%;transform:rotate(-8deg);z-index:5;transition:bottom .35s}
+.phase-2 .f28-blast-trigger{bottom:2%}.f28-trigger-bar{transform:translateY(-27px)}.phase-5 .f28-trigger-bar{transform:translateY(45px);transition:transform .25s}
+.phase-6 .f28-blast-trigger{bottom:-40%;transition:bottom .3s}
+.phase-6 .f28-blast-charge{animation:none;opacity:0}
+.f28-blast-chain{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+.f28-blast-cloud{opacity:0;transform-origin:430px 475px}.phase-6 .f28-blast-cloud-0{animation:f28-chain-a .6s both}.phase-6 .f28-blast-cloud-1{animation:f28-chain-a .8s .35s both}.phase-6 .f28-blast-cloud-2{animation:f28-chain-a 1.2s .7s both}
+@keyframes f28-chain-a{0%{opacity:0;transform:scale(.05)}30%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
+.f28-blast-debris{opacity:0;transform-origin:300px 480px}.phase-6 .f28-blast-debris{animation:f28-rocks 1.8s .55s both}@keyframes f28-rocks{0%{opacity:1;transform:scale(.1)}100%{opacity:0;transform:scale(2.2) rotate(25deg)}}
+.phase-6 .f28-blast-yard{animation:f28-quake .45s .5s 2}@keyframes f28-quake{25%{transform:translate(-9px,4px)}75%{transform:translate(9px,-4px)}}
+.f28-blast-verdict{position:absolute;inset:19% 3% 25% 5%;background:#252923;clip-path:polygon(0 25%,14% 24%,9% 8%,30% 17%,35% 0,48% 16%,68% 5%,72% 22%,96% 11%,86% 36%,100% 47%,88% 62%,100% 82%,76% 81%,68% 100%,51% 88%,33% 100%,27% 83%,3% 94%,13% 64%,0 51%,11% 42%);color:#f8ecd0;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;transform:scale(.03) rotate(-9deg);transition:transform .35s,opacity .15s;z-index:8;padding:15% 12%}
+.f28-blast-verdict strong{font-size:clamp(105px,19vw,230px);line-height:1}.f28-blast-verdict small{font-size:clamp(18px,2.4vw,30px)}.f28-blast-verdict em{font-size:20px;font-style:normal}
+.phase-3 .f28-blast-verdict{opacity:1;transform:rotate(-5deg) scale(1)}
+.f28-blast-next{position:absolute;right:6%;bottom:7%;z-index:9;transform:translate(80%,40%) rotate(9deg);transition:opacity .3s,transform .5s;color:#171717;background:#e5d2a2;padding:12px 19px;clip-path:polygon(0 0,100% 4%,95% 100%,4% 96%)}
+.f28-blast-next span{font-size:18px}.f28-blast-next b{font-size:clamp(28px,4.3vw,55px)}.f28-blast-next small{font-size:16px;letter-spacing:0}
+.phase-3 .f28-blast-next{opacity:1;transform:rotate(9deg)}
+.f28-blast-tape{position:absolute;left:-20%;top:110%;width:140%;height:55px;background:repeating-linear-gradient(55deg,#171717 0 28px,#d9b759 28px 56px);transform:rotate(-17deg);z-index:10}.phase-4 .f28-blast-tape{top:35%;transition:top .3s}
+/* IRIS MEMORY: wide eye cut, three frozen reflections, pupil plunge, then one complete cast. */
+.f28-copy-film{background:#252e32;color:#f1e5c5}
+.f28-copy-title{position:absolute;right:6%;top:8%;writing-mode:vertical-rl;font-size:clamp(40px,7vw,85px);letter-spacing:.2em;z-index:3;color:#c97867}.f28-copy-title small{font-size:16px;letter-spacing:.08em;margin-top:15px}
+.f28-copy-watcher{position:absolute;left:7%;bottom:13%;width:57%;height:72%;opacity:0;transform:translateY(40px);transition:opacity .7s,transform .7s}.phase-1 .f28-copy-watcher{opacity:1;transform:none}
+.f28-copy-eye{position:absolute;width:130%;height:38%;left:-15%;top:22%;opacity:0;z-index:4;transform:scale(.7);transition:transform .9s .5s,opacity .5s .5s}
+.phase-1 .f28-copy-eye{transform:scale(1);opacity:1}
+.f28-copy-headband{transform:translateY(0);transition:transform 1.1s 1s}.phase-1 .f28-copy-headband{transform:translateY(-95px)}
+.phase-2 .f28-copy-watcher,.phase-2 .f28-copy-title{opacity:0;transition:opacity .4s}
+.phase-2 .f28-copy-eye{transform:scale(1.8);opacity:.28;transition:transform 1s,opacity 1s}
+.f28-copy-reflections{position:absolute;inset:15% 0 15%;width:100%;height:70%;z-index:5}
+.f28-copy-memory{transform:translateX(-700px);opacity:0}.phase-2 .f28-copy-memory-0{animation:f28-memory .5s .1s both}.phase-2 .f28-copy-memory-1{animation:f28-memory .5s .55s both}.phase-2 .f28-copy-memory-2{animation:f28-memory .5s 1s both}
+@keyframes f28-memory{100%{opacity:1;transform:none}}
+.f28-copy-pupil{position:absolute;left:50%;top:50%;width:50px;aspect-ratio:1;border-radius:50%;background:#101719;transform:translate(-50%,-50%) scale(0);z-index:6}
+.phase-5 .f28-copy-pupil{animation:f28-pupil-dive 1.1s both}@keyframes f28-pupil-dive{to{transform:translate(-50%,-50%) scale(40)}}
+.phase-5 .f28-copy-reflections,.phase-5 .f28-copy-eye{opacity:0;transition:opacity .5s}
+.f28-copy-afterimages{position:absolute;inset:0;width:100%;height:100%;z-index:7}
+.f28-copy-echo{opacity:0;transform:translateX(-100px)}.f28-copy-echo *{fill:#a56b62!important;stroke:#a56b62!important}
+.phase-5 .f28-copy-echo-0{animation:f28-echo 1.1s .7s both}.phase-5 .f28-copy-echo-1{animation:f28-echo 1.1s 1s both}.phase-5 .f28-copy-echo-2{animation:f28-echo 1.1s 1.3s both}
+@keyframes f28-echo{0%{opacity:0;transform:translateX(-100px)}45%{opacity:.8}100%{opacity:0;transform:translateX(50px)}}
+.f28-copy-cast{position:absolute;inset:0;width:100%;height:100%;z-index:8;opacity:0;transform:translate(60px,20px);transition:opacity .4s,transform .5s}
+.phase-6 .f28-copy-cast{opacity:1;transform:none}
+.f28-copy-recast{stroke-dasharray:1200;stroke-dashoffset:1200}.phase-6 .f28-copy-recast{stroke-dashoffset:0;transition:stroke-dashoffset 1.6s .2s}
+.phase-3 .f28-copy-recast{opacity:.5;transition:opacity .6s}
+.f28-copy-verdict{position:absolute;left:7%;right:7%;top:8%;z-index:9;transform:translateX(-35px);transition:transform .6s,opacity .6s}
+.f28-copy-verdict strong{font-size:clamp(30px,5vw,65px);max-width:85%;line-height:1.25;overflow-wrap:anywhere;margin:13px 0;color:#f8edcb;text-shadow:3px 3px #8f4e45}
+.f28-copy-verdict b{font-size:clamp(29px,4vw,48px);color:#ce8b77;transform:rotate(-6deg);margin-top:14px}.f28-copy-verdict span{font-size:17px;margin-top:18px;max-width:90%;overflow-wrap:anywhere}.f28-copy-verdict small{letter-spacing:.15em;font-size:14px}
+.phase-3 .f28-copy-verdict{opacity:1;transform:none}
+.phase-4 .f28-copy-recast{stroke-dashoffset:1200;transition:stroke-dashoffset .3s}
+/* SHAKER SERVICE: a shop interior, hand-to-hand toss, overhead match cut and a printed cup. */
+.f28-tea-film{background:#e3d9ba;color:#263a2e}
+.f28-tea-shop{position:absolute;inset:0 0 20%;display:flex;gap:5%;padding:20% 9% 15%;background:#9ead92;border-bottom:9px solid #171717}
+.f28-tea-shop i{height:100%;flex:1;background:#d6d8bc;border-inline:5px solid #657961}
+.f28-tea-awning{position:absolute;left:0;top:0;width:100%;height:18%;padding:4vh 7%;background:#617c63;color:#f7edd0;border-bottom:7px solid #171717;font-size:clamp(17px,2.8vw,32px);z-index:3}
+.f28-tea-awning span{font-size:clamp(40px,6vw,74px);line-height:1;letter-spacing:.2em}
+.f28-tea-hands{position:absolute;inset:0;width:100%;height:100%;z-index:3;transform:translateY(30px);opacity:0;transition:transform .65s,opacity .65s}.phase-1 .f28-tea-hands{transform:none;opacity:1}
+.f28-tea-shaker{position:absolute;width:30%;height:40%;left:34%;top:27%;z-index:4;transform:rotate(-13deg)}
+.phase-2 .f28-tea-shaker{animation:f28-shake-toss 1.8s linear both}
+@keyframes f28-shake-toss{0%{transform:translate(-30%,22%) rotate(-25deg)}25%{transform:translate(41%,-24%) rotate(30deg)}50%{transform:translate(-38%,16%) rotate(-35deg)}75%{transform:translate(35%,-18%) rotate(25deg)}100%{transform:translate(0,0) rotate(0)}}
+.f28-tea-ingredients{position:absolute;inset:0;width:100%;height:100%;z-index:4}.f28-tea-leaves,.f28-tea-ice{opacity:0;transform-origin:300px 300px}.phase-1 .f28-tea-leaves{animation:f28-ingredient 1.1s .2s both}.phase-1 .f28-tea-ice{animation:f28-ingredient 1.1s .5s both}@keyframes f28-ingredient{0%{opacity:1;transform:translateY(-100px)}70%{opacity:1}100%{opacity:0;transform:translate(0,170px) scale(.2)}}
+.f28-tea-overhead{position:absolute;inset:0;width:100%;height:100%;z-index:5;opacity:0;transform:scale(1.4);transition:opacity .35s,transform .5s}.phase-5 .f28-tea-overhead{opacity:1;transform:scale(1)}
+.f28-tea-whirl{transform-origin:300px 300px}.phase-5 .f28-tea-whirl{animation:f28-whirl 2.4s ease-in-out both}@keyframes f28-whirl{to{transform:rotate(530deg) scale(.35)}}
+.phase-6 .f28-tea-overhead{opacity:0;transform:scaleY(.05);transition:transform .6s,opacity .6s}
+.phase-5 .f28-tea-shaker,.phase-5 .f28-tea-hands{opacity:0;transition:opacity .3s}
+.f28-tea-counter{position:absolute;left:0;bottom:0;width:100%;height:27%;background:#a88b64;border-top:9px solid #171717;transform:skewY(-4deg);transform-origin:left;z-index:1}
+.f28-tea-cup{position:absolute;left:3%;bottom:7%;width:77%;height:70%;z-index:6;opacity:0;transform:translateY(-65%) scale(.5);transform-origin:50% 85%}
+.phase-6 .f28-tea-cup{animation:f28-cup-land 1.15s .25s both}
+@keyframes f28-cup-land{0%{opacity:0;transform:translateY(-65%) scale(.5)}60%{opacity:1;transform:translateY(6%) scale(1.03,.94)}85%{opacity:1;transform:translateY(-2%) scale(.99,1.02)}100%{opacity:1;transform:none}}
+.f28-tea-film-lid{transform:translateY(-100px);transition:transform .4s 1s}.phase-6 .f28-tea-film-lid{transform:none}
+.f28-tea-straw{transform:translateY(-340px);opacity:0;transition:transform .3s .2s,opacity .1s .2s}.phase-3 .f28-tea-straw{transform:none;opacity:1}
+.f28-tea-label{opacity:0;transition:opacity .45s}.phase-3 .f28-tea-label{opacity:1}
+.f28-cup-name{font-size:23px}.f28-cup-portrait,.f28-cup-portrait .battle-character-art{height:100%;width:100%}.f28-cup-portrait svg{width:100%;height:100%;object-fit:contain}
+.f28-tea-receipt{position:absolute;right:4%;top:23%;width:37%;max-width:290px;z-index:7;background:#fff7dd;padding:22px 16px 29px;color:#263a2e;transform:translateY(-140px) rotate(8deg);transition:transform .6s,opacity .4s;clip-path:polygon(0 0,100% 0,100% 95%,94% 100%,88% 95%,82% 100%,76% 95%,70% 100%,64% 95%,58% 100%,52% 95%,46% 100%,40% 95%,34% 100%,28% 95%,22% 100%,16% 95%,10% 100%,4% 95%,0 100%)}
+.f28-tea-receipt small{font-size:14px;letter-spacing:.1em;border-bottom:2px dashed #829078;padding-bottom:12px}.f28-tea-receipt strong{font-size:clamp(22px,3vw,38px);overflow-wrap:anywhere;line-height:1.25;margin:15px 0}.f28-tea-receipt span{font-size:14px}.f28-tea-receipt b{font-size:16px;margin-top:10px;border-block:2px dashed #829078;padding-block:10px}.f28-tea-receipt i{display:block;margin-top:12px;font-size:13px;font-style:normal}
+.phase-3 .f28-tea-receipt{opacity:1;transform:rotate(8deg)}
+.f28-tea-curtain{position:absolute;top:0;height:100%;width:51%;z-index:9;background:#617c63;border:5px solid #171717;transform:translateX(-105%);transition:transform .3s}.f28-tea-curtain.curtain-right{right:0;transform:translateX(105%)}.f28-tea-curtain.curtain-left{left:0}
+.phase-4 .f28-tea-curtain{transform:none}.phase-4 .f28-tea-cup{animation:none;transform:scale(1.3) translateY(20%);transition:transform .3s}
+@media(min-width:800px){
+ .f28-bike-racer{width:46%;left:-52%}.f28-bike-shadow{width:44%;left:39%}.f28-bike-new{width:65%;left:25%;bottom:14%;height:68%}.f28-bike-mural{right:8%;top:8%}.f28-bike-roadpaint{left:8%;right:40%;bottom:8%}
+ .f28-planet-falling{width:30%;left:35%}.f28-planet-born{width:60%;right:0;bottom:0;height:90%}.f28-planet-verdict{left:7%;top:19%;right:45%}
+ .f28-blast-worker{width:30%;height:45%;top:27%}.f28-blast-verdict{inset:13% 18% 13% 19%;padding:6% 12%}.f28-blast-next{bottom:7%;right:6%}.f28-blast-trigger{left:15%;width:70%}
+ .f28-copy-title{right:15%}.f28-copy-watcher{left:18%;width:37%}.f28-copy-eye{width:100%;left:0;top:18%;height:48%}.f28-copy-reflections{left:20%;width:60%}.f28-copy-cast{left:20%;width:70%}.f28-copy-verdict{left:8%;right:45%;top:14%}
+ .f28-tea-shaker{width:22%;left:40%}.f28-tea-hands,.f28-tea-ingredients{width:70%;left:15%}.f28-tea-overhead{width:70%;left:15%}.f28-tea-cup{width:52%;left:12%;height:78%;bottom:2%}.f28-tea-receipt{right:15%;top:30%;width:26%}.f28-tea-awning{padding:3vh 7%}
+}
