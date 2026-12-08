@@ -91,9 +91,11 @@
     function play(kind, data = {}) {
         const scene = scenes[kind];
         if (!scene) return Promise.resolve();
+        // A resolved event can supply a data-sized timeline (for example one card/roll pair per draw).
+        const timeline = scene.timeline ? scene.timeline(data) : scene;
         const pace = 1.5;
-        const lastReveal = Math.round(scene.cues.at(-1)[0] * pace);
-        const duration = Math.max(Math.round(scene.duration * pace), lastReveal + 1200);
+        const lastReveal = Math.round(timeline.cues.at(-1)[0] * pace);
+        const duration = Math.max(Math.round(timeline.duration * pace), lastReveal + 1200);
         const layer = document.createElement('div');
         layer.className = `signature-scene signature-${kind}${scene.character ? ' character-signature' : ''}`;
         layer.dataset.phase = '0';
@@ -101,7 +103,8 @@
         layer.innerHTML = scene.markup(data);
         document.body.appendChild(layer);
         return new Promise(resolve => {
-            const timers = [...scene.cues.map(([at, phase]) => [Math.round(at * pace), phase]), [duration - 300, 4]].map(([at, phase]) => setTimeout(() => {
+            const timers = [...timeline.cues.map(([at, phase, attributes]) => [Math.round(at * pace), phase, attributes]), [duration - 300, 4]].map(([at, phase, attributes]) => setTimeout(() => {
+                for (const [key, value] of Object.entries(attributes || {})) layer.dataset[key] = String(value);
                 layer.dataset.phase = String(phase);
                 layer.classList.add(`phase-${phase}`);
             }, at));

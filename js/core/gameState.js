@@ -660,8 +660,10 @@ const GameState = {
                 if(trigger==='on_turn_start' && window.GameRandom()*100<effect.chance) card.resources.dodge=(card.resources.dodge || 0)+effect.value;
                 break;
             case 'buff_atk':
+                const passiveAtkBefore=card.atk;
                 card.atk += effect.value;
                 this.addLog(`${card.name} 被動 [${card.passive.name}]：ATK +${effect.value}`, 'skill');
+                if(card.name==='莉安娜') await window.SignatureMotion?.event('leannaNight',{beforeAtk:passiveAtkBefore,atk:card.atk,gain:effect.value});
                 break;
             case 'shield':
                 if (trigger === 'on_skill_success' && (!effect.skill || effect.skill === args.skillName)) {
@@ -670,9 +672,11 @@ const GameState = {
                 }
                 break;
             case 'buff_max_hp':
+                const passiveMaxBefore=card.maxHp;
                 card.maxHp += effect.value;
                 card.hp += effect.value;
                 this.addLog(`${card.name} 被動 [${card.passive.name}]：血量上限 +${effect.value}`, 'skill');
+                if(card.name==='艾倫') await window.SignatureMotion?.event('allenNight',{beforeMaxHp:passiveMaxBefore,maxHp:card.maxHp,hp:card.hp,gain:effect.value});
                 break;
             case 'buff_hp_atk':
                 // Per user rule: hp+ means recovery
@@ -762,6 +766,7 @@ const GameState = {
                     this.addLog(`${card.name} 被動：抽取了 ${drawn.map(d => d.name).join(', ')}`, 'skill');
                     if (card.name === '魔眼') await Animations.drawCards(drawn, { scene: 'eyeBurn' });
                     else if (card.name === '開發者') await Animations.drawCards(drawn, { scene: 'devStorage' });
+                    else if (card.name === '達文西') await Animations.drawCards(drawn, { scene: 'davinciGenius' });
                     else await Animations.drawCards(drawn);
                 }
                 break;
@@ -1333,27 +1338,16 @@ const GameState = {
                 if (trigger === 'on_turn_start') {
                     if (!card.resources) card.resources = {};
                     const deathCh = card.resources.death_chance || effect.base_chance || 10;
-                    if (window.Animations && window.Animations.probabilityRoll) {
-                        window.Animations.probabilityRoll(deathCh, '死亡判定').then(success => {
-                            if (success) {
-                                card.hp = 0;
-                                this.addLog(`${card.name} 外掛崩潰了！突然死亡！`, 'damage');
-                                if (window.BattleSystem) {
-                                    window.BattleSystem.checkDeath('player1');
-                                    window.BattleSystem.checkDeath('player2');
-                                }
-                            } else {
-                                card.resources.death_chance = deathCh + (effect.increment || 8);
-                            }
-                        });
-                    } else {
-                        if (window.GameRandom() * 100 < deathCh) {
-                            card.hp = 0;
-                            this.addLog(`${card.name} 外掛崩潰了！突然死亡！`, 'damage');
-                        } else {
-                            card.resources.death_chance = deathCh + (effect.increment || 8);
-                        }
-                    }
+                    const dedicated=!!window.SignatureMotion?.scenes?.cheaterService;
+                    const fatal=dedicated || !window.Animations?.probabilityRoll
+                        ? window.GameRandom()*100<deathCh
+                        : await window.Animations.probabilityRoll(deathCh,'死亡判定');
+                    if(fatal) {
+                        card.hp=0;
+                        this.addLog(`${card.name} 外掛崩潰了！突然死亡！`,'damage');
+                    } else card.resources.death_chance=deathCh+(effect.increment||8);
+                    if(dedicated) await window.SignatureMotion.event('cheaterService',{fatal,chance:deathCh,nextChance:card.resources.death_chance,hp:Math.max(0,card.hp)});
+                    // The awaited turn-start caller performs death/replacement handling after this film.
                 }
                 break;
 

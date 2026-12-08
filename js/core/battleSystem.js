@@ -739,9 +739,12 @@ const BattleSystem = {
                     if (GameState.turnCount > effect.max_turn) return false;
                     if(await Animations.probabilityRoll(GameState.turnCount,'好人判定')) await this.applyDamage(attacker,defender,Math.max(0,effect.base-GameState.turnCount*effect.decay));
                     break;
-                case 'shield_nonstack':
+                case 'shield_nonstack': {
+                    const beforeShield=attacker.shield;
                     attacker.shield = Math.max(attacker.shield,effect.value);
+                    await signature({beforeShield,shield:attacker.shield,gain:attacker.shield-beforeShield});
                     break;
+                }
                 case 'summon_chance_progressive': {
                     const index=attacker.skills.indexOf(skill),key=`progressive_${skill.name}`;
                     const chance=Math.min(100,attacker.resources[key] ?? effect.chance);
@@ -759,27 +762,35 @@ const BattleSystem = {
                 }
                 case 'draw_gamble': {
                     const ownerKey=GameState.player1.battleCard===attacker?'player1':'player2';
-                    const cards=[];
+                    const cards=[],relays=[];
                     let pending=effect.count;
                     while(pending>0) {
                         pending--;
                         const target=drawRandomCharacter(null,this.getDrawPool(ownerKey));
                         if(!target) break;
                         const instance=createCharacterInstance(target);cards.push(instance);GameState.addToStandby(ownerKey,instance);
-                        if(await Animations.probabilityRoll(effect.chance,'再抽一張')) pending++;
+                        const dedicatedGamble=attacker.name==='抽卡時間' && !!window.SignatureMotion?.scenes?.timeGamble;
+                        const extra=dedicatedGamble ? Math.floor(window.GameRandom()*100)+1<=effect.chance : await Animations.probabilityRoll(effect.chance,'再抽一張');
+                        relays.push(extra);
+                        if(extra) pending++;
                     }
-                    attacker.hp-=Math.max(0,cards.length-effect.free_limit)*effect.damage_per_extra;
-                    if(cards.length) await revealCards(cards);
+                    const selfDamage=Math.max(0,cards.length-effect.free_limit)*effect.damage_per_extra;
+                    attacker.hp-=selfDamage;
+                    const data={selfDamage,hp:Math.max(0,attacker.hp),freeLimit:effect.free_limit,damagePerExtra:effect.damage_per_extra,relays,initialCount:effect.count,chance:effect.chance};
+                    if(cards.length) await revealCards(cards,{data});
+                    else if(attacker.name==='抽卡時間') await window.SignatureMotion?.event('timeGamble',{...data,name:''});
                     break;
                 }
                 case 'multi_next_attack':
                     attacker.nextAttackHits=effect.hits;
                     break;
                 // --- DAMAGE EFFECTS ---
-                case 'damage':
+                case 'damage': {
                     if (window.SoundManager) SoundManager.play('atk');
-                    await this.applyDamage(attacker, defender, effect.value);
+                    const hit=await this.applyDamage(attacker, defender, effect.value);
+                    await signature({damage:hit.damage||0,baseDamage:effect.value,outcome:hit.dodged?'dodged':hit.blocked?'blocked':'hit'});
                     break;
+                }
                 case 'damage_random':
                     const brownianScene = attacker.name === '愛因斯坦' && !!window.SignatureMotion?.event;
                     const randDmg = brownianScene || hasSignatureResult
@@ -795,9 +806,12 @@ const BattleSystem = {
                     await signature({ rolled: randDmg, damage: randomDamageResult.damage || 0,
                         outcome: randomDamageResult.dodged ? 'dodged' : randomDamageResult.blocked ? 'blocked' : 'hit' });
                     break;
-                case 'damage_atk_mult':
-                    await this.applyDamage(attacker, defender, Math.floor(attacker.atk * effect.mult));
+                case 'damage_atk_mult': {
+                    const baseDamage=Math.floor(attacker.atk * effect.mult);
+                    const hit=await this.applyDamage(attacker, defender, baseDamage);
+                    await signature({damage:hit.damage||0,baseDamage,atk:attacker.atk,outcome:hit.dodged?'dodged':hit.blocked?'blocked':'hit'});
                     break;
+                }
                 case 'damage_self_damage':
                     await this.applyDamage(attacker, defender, effect.damage);
                     attacker.hp -= effect.self_damage;
@@ -810,8 +824,9 @@ const BattleSystem = {
                     break;
                 case 'damage_percent_max_hp':
                     const maxHpBaseDamage = Math.floor(defender.maxHp * effect.value / 100);
-                    await this.applyDamage(attacker, defender, maxHpBaseDamage);
-                    await signature({ damage: maxHpBaseDamage });
+                    const maxHpHit=await this.applyDamage(attacker, defender, maxHpBaseDamage);
+                    await signature({ damage: attacker.name==='菸' ? maxHpHit.damage||0 : maxHpBaseDamage,baseDamage:maxHpBaseDamage,
+                        enemyMaxHp:defender.maxHp,percent:effect.value,outcome:maxHpHit.dodged?'dodged':maxHpHit.blocked?'blocked':'hit' });
                     break;
                 case 'damage_current_hp_percent':
                     await this.applyDamage(attacker, defender, Math.floor(defender.hp * effect.value / 100));
@@ -839,13 +854,13 @@ const BattleSystem = {
                     await this.applyDamage(attacker, defender, Math.floor(GameState.turnCount * attacker.hp * effect.percent / 100));
                     break;
                 case 'damage_chance_mult':
-                case 'damage_chance_atk_mult':
-                    if (await Animations.probabilityRoll(effect.chance, '暴擊判定')) {
-                        await this.applyDamage(attacker, defender, Math.floor(attacker.atk * (effect.mult || 2)));
-                    } else {
-                        await this.applyDamage(attacker, defender, attacker.atk);
-                    }
+                case 'damage_chance_atk_mult': {
+                    const success=await roll(effect.chance, '暴擊判定');
+                    const baseDamage=success?Math.floor(attacker.atk * (effect.mult || 2)):attacker.atk;
+                    const hit=await this.applyDamage(attacker, defender, baseDamage);
+                    await signature({success,damage:hit.damage||0,baseDamage,atk:attacker.atk,outcome:hit.dodged?'dodged':hit.blocked?'blocked':'hit'});
                     break;
+                }
                 case 'damage_chance_half_hp':
                     if (await Animations.probabilityRoll(effect.chance, '命運判定')) {
                         await this.applyDamage(attacker, defender, Math.floor(defender.hp / 2));
@@ -926,9 +941,11 @@ const BattleSystem = {
                     break;
                 case 'heal_max_hp_percent':
                     const hAmt = Math.floor(attacker.maxHp * (effect.value || effect.percent || 0) / 100);
+                    const hBefore = attacker.hp;
                     attacker.hp = Math.min(attacker.maxHp, attacker.hp + hAmt);
                     GameState.addLog(`${attacker.name} 恢復 ${hAmt} HP`, 'heal');
                     Animations.showHeal(Animations.getCardEl(attacker), hAmt);
+                    await signature({heal:attacker.hp-hBefore,hp:attacker.hp,maxHp:attacker.maxHp});
                     break;
                 case 'heal_lost_hp_percent':
                     const hLost = Math.floor((attacker.maxHp - attacker.hp) * effect.value / 100);
@@ -991,12 +1008,15 @@ const BattleSystem = {
                     attacker.hp += effect.value;
                     GameState.addLog(`${attacker.name} 血量上限 +${effect.value}`, 'skill');
                     break;
-                case 'buff_max_hp_atk':
+                case 'buff_max_hp_atk': {
+                    const beforeMaxHp=attacker.maxHp,beforeAtk=attacker.atk;
                     attacker.maxHp += (effect.hp || 0);
                     attacker.hp += (effect.hp || 0);
                     attacker.atk += (effect.atk || 0);
                     GameState.addLog(`${attacker.name} 能力大幅提升`, 'skill');
+                    await signature({beforeMaxHp,beforeAtk,maxHp:attacker.maxHp,atk:attacker.atk,hpGain:effect.hp||0,atkGain:effect.atk||0});
                     break;
+                }
                 case 'buff_max_hp_enemy_percent':
                     const enemyMax = (defender.maxHp || defender.hp);
                     const gain = Math.floor(enemyMax * (effect.percent || 0) / 100);
@@ -1044,7 +1064,7 @@ const BattleSystem = {
                     attacker.nextAttackMult = (attacker.nextAttackMult || 0) + effect.value;
                     attacker.statusEffects.push({ type: 'buff_next', name: '蓄力', value: effect.value, turns: 99 });
                     GameState.addLog(`${attacker.name} 正在蓄力`, 'skill');
-                    await signature({});
+                    await signature({multiplier:1+attacker.nextAttackMult/100});
                     break;
                 case 'debuff_atk':
                     const debuffAtkBefore = defender.atk;
@@ -1149,6 +1169,7 @@ const BattleSystem = {
                 case 'reflect':
                     attacker.statusEffects.push({ type: 'reflect', name: '反彈', value: effect.value, hits: effect.hits || 1 });
                     GameState.addLog(`${attacker.name} 獲得反彈`, 'skill');
+                    await signature({value:effect.value,hits:effect.hits||1});
                     break;
                 case 'immunity':
                     attacker.statusEffects.push({ type: 'immunity', name: '免疫', hits: effect.hits });
@@ -2309,12 +2330,16 @@ const BattleSystem = {
                         await revealCards([clone]);
                     }
                     break;
-                case 'clear_enemy_effects':
+                case 'clear_enemy_effects': {
+                    const cleared=defender.statusEffects.length;
                     defender.statusEffects = [];
                     defender.atk = defender.baseAtk || 0; // rough approximation of stat reset
                     GameState.addLog(`${defender.name} 的狀態被清除了`, 'skill');
-                    if (effect.damage) await this.applyDamage(attacker, defender, effect.damage);
+                    const hit=effect.damage?await this.applyDamage(attacker, defender, effect.damage):{};
+                    const immune=defender.passive?.effect?.action==='immune_all_status';
+                    await signature({cleared:immune?0:cleared,damage:hit.damage||0,outcome:hit.dodged?'dodged':hit.blocked?'blocked':'hit',immune});
                     break;
+                }
                 case 'damage_apply_miss_chance':
                     await this.applyDamage(attacker, defender, effect.damage);
                     defender.statusEffects.push({ type: 'miss_chance', name: '致盲', chance: effect.miss_chance, hits: 1 });
@@ -2702,7 +2727,7 @@ const BattleSystem = {
                     break;
                 case 'redraw_enemy_standby':
                     {
-                        const redrawOppKey = GameState.currentPlayer === 1 ? 'player2' : 'player1';
+                        const redrawOppKey = GameState.player1.battleCard === attacker ? 'player2' : 'player1';
                         const oppState = GameState[redrawOppKey];
                         const redrawPool = this.getDrawPool(redrawOppKey);
                         const count = oppState.standbyCards.length;
@@ -2712,6 +2737,7 @@ const BattleSystem = {
                             if (dC) oppState.standbyCards.push(createCharacterInstance(dC));
                         }
                         GameState.addLog(`對手的備戰區被重新洗牌了`, 'skill');
+                        await signature({beforeCount:count,name:oppState.standbyCards.map(card=>card.name).join('・')});
                     }
                     break;
                 case 'draw_extra_if_common':
