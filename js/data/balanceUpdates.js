@@ -6,9 +6,7 @@ window.BALANCE_UPDATES = [
     "title": "角色大調整",
     "intro": "熟悉的角色，全新的對決。這次重新調整角色數值、技能與被動，並同步更新角色與招式名稱。",
     "highlights": [
-      "83 位增強、26 位削弱、53 位平衡調整，另有 19 位名稱與文字更新。",
-      "隨便你、聖女、K／L 型戰機等角色迎來玩法調整；既有角色與收藏保留。",
-      "扁佛狹「高科技」改為必定成功；角色與技能的新名稱同步到專屬動畫。"
+      "84 位增強、26 位削弱、54 位平衡調整，另有 17 位名稱與文字更新。"
     ],
     "entries": [
       {
@@ -945,7 +943,7 @@ window.BALANCE_UPDATES = [
       {
         "id": 166,
         "name": "問號",
-        "category": "rename",
+        "category": "adjustment",
         "changes": [
           "技能1「？？？」：造成5~20傷害 → 造成15~40傷害；CD 0 → 1"
         ]
@@ -1536,7 +1534,7 @@ window.BALANCE_UPDATES = [
       {
         "id": 282,
         "name": "N卡",
-        "category": "rename",
+        "category": "buff",
         "changes": [
           "HP：10 → 50"
         ]
