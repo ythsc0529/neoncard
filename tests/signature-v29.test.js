@@ -145,4 +145,3 @@ test('twenty distinct complete films retain prior scenes, review IDs, safe live 
     for(const f of ['game.html','scratch/signature-gallery.html'])assert.ok(read(f).indexOf('signatureStoryboardsV29.js')>read(f).indexOf('signatureStoryboardsV28.js'));
     assert.match(read('scratch/signature-gallery.html'),/本次新增 20 段/);assert.match(read('scratch/signature-gallery.html'),/neoncard-signature-gallery-review-v2/);
 });
-
