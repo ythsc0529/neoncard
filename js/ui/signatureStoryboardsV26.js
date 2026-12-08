@@ -106,7 +106,7 @@
             p('M378 323 375 408 390 428 V304Z','#171717','n26-frame-d'))}
         ${g('n26-hit-ribbons',p('M266 186 281 212 274 243 294 271 283 306 299 329','none','','#faf0d9',10)+
             p('M341 172 331 214 351 244 340 279 361 316','none','','#bd91c4',8))}
-        ${g('n26-hollow-stats',text(301,418,`−${d.damage ?? 200} HP`,'n26-damage')+text(191,450,'順轉 0 ／ 反轉 0','n26-resource-zero'))}
+        ${g('n26-hollow-stats',text(301,418,`−${d.damage ?? 120} HP`,'n26-damage')+text(191,450,'順轉 0 ／ 反轉 0','n26-resource-zero'))}
         ${g('n26-hollow-close',
             p('M0 0 H400 V470 H0Z','#cec5d2','', '#cec5d2')+
             p('M10 12 H390 V214 L10 246Z','#cabcd0')+
@@ -121,7 +121,7 @@
             p('M76 300 Q152 277 208 334 M327 277 Q275 294 226 334','none','n26-thread-red','#ba706a',7)+
             g('n26-pinpoint',c(222,332,18,'#9c79ad')+c(222,332,6,'#fff3e9'))+
             p('M15 258 385 221','none','','#171717',8))}
-    `,d=>`虛式・直接扣除 ${d.damage ?? 200} HP・順轉／反轉歸零`);
+    `,d=>`虛式・直接扣除 ${d.damage ?? 120} HP・順轉／反轉歸零`);
 
     global.SignatureMotionV26 = {descriptions,kinds:['wuDomain','wuHollow']};
 })(window);

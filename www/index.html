@@ -10,12 +10,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/balance-journal.css?v=1">
     <link rel="stylesheet" href="css/styles.css">
     <link rel="manifest" href="manifest.json">
     
     <script>
         // ── 版本號：必須是此檔案最先執行的 script ──
-        window.APP_VERSION = "2.8.21";
+        window.APP_VERSION = "2.8.22";
 
         // ── Service Worker 更新管理 ──
         if (!window.DesktopBridge?.isDesktop && 'serviceWorker' in navigator) {
@@ -39,7 +40,7 @@
     <script src="js/core/resourceManifest.js"></script>
     <script src="js/core/resourceLoader.js"></script>
     <script src="js/core/auth.js?v=safari1"></script>
-    <script src="js/core/userProfile.js"></script>
+    <script src="js/core/userProfile.js?v=balance20261208"></script>
     <script src="js/core/rankedSystem.js"></script>
     <script src="js/core/titleManager.js"></script>
     <script src="js/core/friends.js"></script>
@@ -1501,6 +1502,8 @@
     <link rel="stylesheet" href="css/comic-motion.css?v=ink3">
     <link rel="stylesheet" href="css/collection-music.css?v=1">
     <script src="js/ui/comicMotion.js?v=ink3"></script>
+    <script defer src="js/data/balanceUpdates.js?v=2.8.22"></script>
+    <script defer src="js/ui/balanceAnnouncement.js?v=1"></script>
 </head>
 
 <body data-page="index">
@@ -1641,6 +1644,7 @@
     ══════════════════════════════════════════════════════════════ -->
     <main class="home-page-container" id="mainMenu" style="display:none;">
         
+        <a class="balance-home-link" href="balance.html?version=2.8.22"><span><strong>v2.8.22 · 角色大調整</strong><small>83 增強 · 26 削弱 · 53 平衡調整 · 查看完整紀錄</small></span><b aria-hidden="true">↗</b></a>
         <div class="ink-masthead"><span>霓虹牌 / THE CARD BATTLE COMIC</span><span>YOUR TURN. YOUR STORY.</span></div>
         <section class="ink-cover" aria-label="開始你的對戰篇章">
             <div class="ink-cover-copy">
@@ -1700,7 +1704,7 @@
         <footer class="comic-footer-bar">
             <div class="footer-left-links">
                 <button class="footer-link-btn" onclick="startGame('tutorial')">🔰 新手教學</button>
-                <button class="footer-link-btn" onclick="showUpdateLog()">📜 版本日誌</button>
+                <button class="footer-link-btn" onclick="showUpdateLog()">📜 版本調整紀錄</button>
                 <button class="footer-link-btn hidden" id="profileMenuBtn" onclick="location.href='profile.html'">👤 個人檔案</button>
             </div>
             <div class="footer-version-tag">NEON CARD / INK EDITION</div>
@@ -2000,28 +2004,21 @@
         </div>
     </div>
 
-    <!-- ⑩ Version Log Modal -->
+    <!-- Version summary shown once after installing each published balance release. -->
     <div class="modal-overlay" id="versionLogModal">
-        <div class="modal" style="max-width:580px;max-height:80vh;display:flex;flex-direction:column;">
-            <h2 style="text-align:center;color:var(--comic-orange);margin-bottom:12px;">v2.5.1 版本更新紀錄</h2>
-            <div class="update-content" style="overflow-y:auto;padding-right:8px;font-size:0.95rem;line-height:1.6;">
-                <h3 style="font-size:1.05rem;font-weight:900;color:#0A0A0A;margin-bottom:6px;">💥 全新新粗獷主義與熱血漫畫風主畫面登場</h3>
-                <ul style="margin-left:20px;margin-bottom:16px;color:#444444;">
-                    <li><strong>漫畫分鏡式主介面</strong>：重構全站首頁為動態漫畫卡片，提升操作流暢度與視覺衝擊。</li>
-                    <li><strong>全頁面視覺語言統一</strong>：結合試煉之路與通行證，實現完整 Neubrutalism 風格。</li>
-                    <li><strong>極速入口</strong>：直通試煉之路、賽季通行證、商店抽卡與隊伍配置。</li>
-                </ul>
-                <hr style="border:1px dashed #0A0A0A;margin:16px 0;">
-                <h3 style="font-size:0.95rem;font-weight:900;color:#777777;">── 歷史紀錄 ──</h3>
-                <ul style="margin-left:20px;color:#666666;font-size:0.88rem;">
-                    <li>v2.5.0：機率判定動畫重構為熱血漫畫風。</li>
-                    <li>v2.1.0：P2P 多人連線模式與房間號碼快速對戰正式上線。</li>
-                </ul>
+        <section class="modal balance-announcement" role="dialog" aria-modal="true" aria-labelledby="balanceAnnouncementTitle" aria-describedby="balanceAnnouncementIntro">
+            <p id="balanceAnnouncementVersion" class="balance-announcement-version"></p>
+            <div class="balance-edition-heading"><h2 id="balanceAnnouncementTitle">本版角色調整</h2></div>
+            <p id="balanceAnnouncementIntro"></p>
+            <div class="balance-counts" aria-label="本版調整總覽">
+                <div class="balance-count buff"><span class="balance-count-label">↑ 增強</span><strong id="balanceAnnouncement-buff"></strong><span class="balance-count-unit">位角色</span></div>
+                <div class="balance-count nerf"><span class="balance-count-label">↓ 削弱</span><strong id="balanceAnnouncement-nerf"></strong><span class="balance-count-unit">位角色</span></div>
+                <div class="balance-count adjustment"><span class="balance-count-label">↔ 平衡調整</span><strong id="balanceAnnouncement-adjustment"></strong><span class="balance-count-unit">位角色</span></div>
+                <div class="balance-count rename"><span class="balance-count-label">✎ 名稱／文字</span><strong id="balanceAnnouncement-rename"></strong><span class="balance-count-unit">位角色</span></div>
             </div>
-            <div style="margin-top:16px;text-align:center;">
-                <button class="btn btn-primary" style="width:100%;" onclick="closeUpdateModal()">了解！開始對決</button>
-            </div>
-        </div>
+            <ul id="balanceAnnouncementHighlights"></ul>
+            <div class="balance-announcement-actions"><a id="balanceAnnouncementLink" href="balance.html?version=2.8.22">查看全部 181 位調整 ↗</a><button id="balanceAnnouncementClose" type="button" onclick="closeUpdateModal()">稍後再看，進入大廳</button></div>
+        </section>
     </div>
 
     <!-- ⑪ Title Congratulation Modal -->
@@ -2421,12 +2418,8 @@
             syncStoryProgressFromCloud(user.uid);
             checkPendingTitles();
 
-            // Auto-show update log on new version
-            const LOG_VERSION = '2.5.1';
-            if (localStorage.getItem('lastSeenVersion') !== LOG_VERSION) {
-                showUpdateLog();
-                localStorage.setItem('lastSeenVersion', LOG_VERSION);
-            }
+            // Announce installed content after account/policy onboarding is complete.
+            window.BalanceAnnouncement?.maybeShow();
 
             checkRedDots(profile);
 
@@ -2956,11 +2949,11 @@
         }
 
         function showUpdateLog() {
-            document.getElementById('versionLogModal').classList.add('active');
+            window.location.href = 'balance.html?version=' + encodeURIComponent(window.APP_VERSION);
         }
 
         function closeUpdateModal() {
-            document.getElementById('versionLogModal').classList.remove('active');
+            window.BalanceAnnouncement?.close();
         }
 
         // ── Utilities ──────────────────────────────────────────────────

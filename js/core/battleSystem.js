@@ -24,7 +24,7 @@ const BattleSystem = {
 
         await Animations.comicAction(attacker, defender, null);
         if (window.SoundManager) SoundManager.play('atk');
-        let damage = attacker.atk;
+        let damage = attacker.passive?.effect?.basic_damage ?? attacker.atk;
 
         // Check miss_chance flag
         const missEff = attacker.statusEffects.find(e => e.type === 'miss_chance');
@@ -44,7 +44,7 @@ const BattleSystem = {
         }
 
         // Check for random ATK (暗夜騎士 passive)
-        if (attacker.baseAtkMin !== undefined) {
+        if (attacker.baseAtkMin !== undefined && attacker.passive?.effect?.action === 'random_atk') {
             damage = await Animations.showRandomNumber(attacker.baseAtkMin, attacker.baseAtkMax, '攻擊力判定');
         }
 
@@ -56,8 +56,15 @@ const BattleSystem = {
             attacker.statusEffects = attacker.statusEffects.filter(e => e.type !== 'buff_next');
         }
 
-        // Apply damage
-        const result = await this.applyDamage(attacker, defender, damage);
+        damage += attacker.nextAttackFlat || 0;
+        attacker.nextAttackFlat = 0;
+        // A repeated basic attack consumes its preparation once, then resolves each hit.
+        const hits = attacker.nextAttackHits || 1;
+        attacker.nextAttackHits = 0;
+        let result;
+        for (let hit = 0; hit < hits && !(defender.hp <= 0); hit++) {
+            result = await this.applyDamage(attacker, defender, damage);
+        }
 
         if (!result?.dodged && !result?.blocked) {
             await GameState.processPassive(defender, 'on_hit_basic', { attacker });
@@ -102,7 +109,7 @@ const BattleSystem = {
                     GameState.addLog(`${defender.name} 閃避了攻擊！`, 'status');
 
                     const showOff = defender.statusEffects.find(e => e.type === 'show_off');
-                    if (showOff) {
+                    if (showOff && showOff.extend_on_dodge !== false) {
                         showOff.turns++;
                         GameState.addLog(`${defender.name} 炫耀成功！持續時間增加 1 回合`, 'status');
                     }
@@ -131,6 +138,7 @@ const BattleSystem = {
 
                     // Check 垃圾 passive - scale on dodge (animation already shown via probabilityRoll)
                     if (defender.passive?.effect?.action === 'dodge_scale') {
+                        defender.resources.successful_dodges = (defender.resources.successful_dodges || 0) + 1;
                         const atkMult = defender.passive.effect.atk_mult || 1;
                         const hpMult = defender.passive.effect.hp_mult || 1;
                         if (atkMult !== 1) defender.atk *= atkMult;
@@ -138,7 +146,7 @@ const BattleSystem = {
                             defender.maxHp *= hpMult;
                             defender.hp *= hpMult;
                         }
-                        GameState.addLog(`${defender.name} 觸發猛攻，最大生命值與攻擊力翻倍！`, 'skill');
+                        GameState.addLog(`${defender.name} 觸發猛攻，最大生命值與攻擊力 ×${atkMult}！`, 'skill');
                     }
 
                     return { damage: 0, dodged: true };
@@ -227,7 +235,7 @@ const BattleSystem = {
         // Check damage reduction (from status effects - percent)
         const reduction = defender.statusEffects.find(e => e.type === 'damage_reduction');
         if (reduction) {
-            damage = Math.floor(damage * (1 - reduction.value / 100));
+            damage = Math.floor(damage * (100 - reduction.value) / 100);
             if (reduction.hits !== undefined) {
                 reduction.hits--;
                 if (reduction.hits <= 0) {
@@ -384,10 +392,7 @@ const BattleSystem = {
 
         // E-Ren passive: Update ATK based on HP loss
         if (defender.passive?.effect?.action === 'buff_atk_per_hp') {
-            const hpLoss = defender.maxHp - defender.hp;
-            const mult = defender.passive.effect.atk_per_hp || 1;
-            defender.atk = defender.baseAtk + Math.floor(hpLoss * mult);
-            GameState.addLog(`${defender.name} 攻擊力提升至 ${defender.atk}`, 'status');
+            await GameState.processPassive(defender,'on_hp_loss');
         }
 
         // Extra damage from special passive (雷包)
@@ -500,7 +505,10 @@ const BattleSystem = {
         if (card.passive?.effect) {
             const pEff = card.passive.effect;
             if (pEff.trigger === 'on_hit' && (pEff.action === 'dodge_chance' || pEff.action === 'dodge_scale')) {
-                dodge = Math.max(dodge, pEff.chance || 0);
+                const passiveChance = pEff.action === 'dodge_scale'
+                    ? Math.max(0, pEff.chance - (pEff.decay || 0) * (card.resources?.successful_dodges || 0))
+                    : pEff.chance || 0;
+                dodge = Math.max(dodge, passiveChance);
             }
             if (pEff.initial_dodge !== undefined && dodge === 0) {
                 dodge = pEff.initial_dodge;
@@ -518,13 +526,15 @@ const BattleSystem = {
             });
         }
 
-        return Math.min(99, dodge);
+        return Math.min(card.passive?.effect?.action === 'dodge_scale' ? 100 : 99, dodge);
     },
 
     // Use skill
     async useSkill(attacker, defender, skillIndex) {
         const skill = attacker.skills[skillIndex];
         if (!skill) return false;
+        if (attacker.resources?.disabled_skills?.[skillIndex]) return false;
+        if (skill.effect?.type === 'damage_chance_by_turn' && GameState.turnCount > skill.effect.max_turn) return false;
 
         // Check if defender is immune to all actions
         const immAll = defender?.statusEffects?.find(e => e.type === 'immunity_all');
@@ -556,7 +566,7 @@ const BattleSystem = {
 
         // Check silence
         const silence = attacker.statusEffects.find(e => e.type === 'silence');
-        if (silence) {
+        if (silence && attacker.passive?.effect?.action !== 'no_attack_dot_revive' && attacker.passive?.effect?.action !== 'immune_all_status') {
             GameState.addLog(`${attacker.name} 被沉默，無法使用技能！`, 'status');
             return false;
         }
@@ -575,6 +585,12 @@ const BattleSystem = {
 
         // Set cooldown
         attacker.cooldowns[skillIndex] = skill.cd + 1;
+
+        const failure = attacker.statusEffects.find(e => e.type === 'skill_failure');
+        if (failure && await Animations.probabilityRoll(failure.chance, '隨便判定')) {
+            GameState.addLog(`${attacker.name} 的技能因「隨便」施放失敗`, 'status');
+            return true;
+        }
 
         // Execute skill effect
         GameState.addLog(`${attacker.name} 使用 [${skill.name}]`, 'skill');
@@ -603,12 +619,12 @@ const BattleSystem = {
                 const buffRoll = Math.floor(window.GameRandom() * 4);
                 switch (buffRoll) {
                     case 0:
-                        attacker.atk += 20;
-                        GameState.addLog('被動觸發：獲得攻擊力！ATK +20', 'skill');
+                        attacker.atk += onSkillPassive.atk ?? 20;
+                        GameState.addLog(`被動觸發：獲得攻擊力！ATK +${onSkillPassive.atk ?? 20}`, 'skill');
                         break;
                     case 1:
-                        attacker.hp = Math.min(attacker.maxHp, attacker.hp + 50);
-                        GameState.addLog('被動觸發：獲得血量！HP +50', 'heal');
+                        attacker.hp = Math.min(attacker.maxHp, attacker.hp + (onSkillPassive.heal ?? 50));
+                        GameState.addLog(`被動觸發：獲得血量！HP +${onSkillPassive.heal ?? 50}`, 'heal');
                         break;
                     case 2:
                         attacker.statusEffects.push({ type: 'multi_attack', name: '666', hits: 2, turns: 1 });
@@ -632,11 +648,34 @@ const BattleSystem = {
         }
         // Dispatch on_skill_count for count-based passives
         await GameState.processPassive(attacker, 'on_skill_count', { skillName: skill.name });
+        if (attacker.passive?.effect?.action === 'buff_atk_per_hp') await GameState.processPassive(attacker,'on_hp_loss');
+        for (const entry of attacker.skills) {
+            if (entry.effect?.increment_on_any_skill) {
+                const key = `progressive_${entry.name}`;
+                attacker.resources[key] = Math.min(100, (attacker.resources[key] ?? entry.effect.chance) + entry.effect.increment);
+            }
+        }
         return result;
     },
 
     // Execute skill effect
     async executeSkillEffect(attacker, defender, skill) {
+        const protectedState = defender?.passive?.effect?.action === 'immune_all_status' ? {
+            atk: defender.atk, maxHp: defender.maxHp, hp: defender.hp,
+            resources: JSON.parse(JSON.stringify(defender.resources)), statusEffects: JSON.parse(JSON.stringify(defender.statusEffects))
+        } : null;
+        try {
+            return await this.resolveSkillEffect(attacker, defender, skill);
+        } finally {
+            if (protectedState) {
+                const hp = Math.min(defender.hp, protectedState.hp);
+                Object.assign(defender, protectedState, {hp});
+            }
+            if (attacker.attackResource) attacker.atk = (attacker.resources[attacker.attackResource.resource] || 0) * attacker.attackResource.mult;
+        }
+    },
+
+    async resolveSkillEffect(attacker, defender, skill) {
         const revealCards = (cards, options = {}) => Animations.drawCards(cards, { source: attacker, skill, ...options });
         const signature = data => window.SignatureMotion?.skillResult?.(attacker, defender, skill, data);
         const hasSignatureResult = !!window.SignatureMotionV21?.skillKinds[`${attacker.name}/${skill.name}`];
@@ -649,6 +688,93 @@ const BattleSystem = {
 
         try {
             switch (effect.type) {
+                case 'sequence':
+                    for (const child of effect.effects) await this.resolveSkillEffect(attacker, defender, {...skill, effect: child, nested: true});
+                    break;
+                case 'randomize_enemy_stats':
+                    defender.hp = Math.floor(window.GameRandom() * (effect.hp_max - effect.hp_min + 1)) + effect.hp_min;
+                    defender.maxHp = Math.max(defender.maxHp, defender.hp);
+                    defender.atk = Math.floor(window.GameRandom() * (effect.atk_max - effect.atk_min + 1)) + effect.atk_min;
+                    GameState.addLog(`${defender.name} HP 設為 ${defender.hp}，ATK 設為 ${defender.atk}`, 'status');
+                    break;
+                case 'silence_skill_failure':
+                    defender.statusEffects.push({type:'silence',name:'沉默',turns:effect.turns});
+                    defender.statusEffects = defender.statusEffects.filter(e => e.type !== 'skill_failure');
+                    defender.statusEffects.push({type:'skill_failure',name:'隨便',chance:effect.chance,permanent:true});
+                    break;
+                case 'suicide_revive_chance':
+                    attacker.hp = 0;
+                    if (await Animations.probabilityRoll(effect.chance,'復活法陣')) {
+                        attacker.hp = attacker.maxHp;
+                        await Animations.reviveEffect(attacker.name,attacker.hp);
+                    }
+                    break;
+                case 'suicide_draw':
+                    await this.resolveSkillEffect(attacker,defender,{...skill,effect:{type:'draw',count:effect.count},nested:true});
+                    attacker.hp = 0;
+                    break;
+                case 'random_shared_damage': {
+                    const amount = Math.floor(window.GameRandom() * (effect.max-effect.min+1)) + effect.min;
+                    attacker.hp -= amount;
+                    await this.applyDamage(attacker,defender,amount);
+                    break;
+                }
+                case 'buff_next_attack_flat':
+                    attacker.nextAttackFlat = (attacker.nextAttackFlat || 0) + effect.value;
+                    break;
+                case 'self_debuff_atk':
+                    attacker.atk = Math.max(0,attacker.atk-effect.value);
+                    break;
+                case 'debuff_atk_percent_permanent_nonstack':
+                    if (!defender.statusEffects.some(e=>e.type==='permanent_atk_debuff' && e.source===attacker.name)) {
+                        const loss = Math.floor(defender.atk * effect.value / 100);
+                        defender.atk -= loss;
+                        defender.statusEffects.push({type:'permanent_atk_debuff',name:'太臭',value:loss,source:attacker.name,permanent:true});
+                    }
+                    break;
+                case 'damage_enemy_lost_hp_percent':
+                    await this.applyDamage(attacker,defender,Math.floor((defender.maxHp-defender.hp)*effect.value/100));
+                    break;
+                case 'damage_chance_by_turn':
+                    if (GameState.turnCount > effect.max_turn) return false;
+                    if(await Animations.probabilityRoll(GameState.turnCount,'好人判定')) await this.applyDamage(attacker,defender,Math.max(0,effect.base-GameState.turnCount*effect.decay));
+                    break;
+                case 'shield_nonstack':
+                    attacker.shield = Math.max(attacker.shield,effect.value);
+                    break;
+                case 'summon_chance_progressive': {
+                    const index=attacker.skills.indexOf(skill),key=`progressive_${skill.name}`;
+                    const chance=Math.min(100,attacker.resources[key] ?? effect.chance);
+                    if(!effect.increment_on_any_skill) attacker.resources[key]=Math.min(100,chance+effect.increment);
+                    if(await Animations.probabilityRoll(chance,'召喚判定')) {
+                        const target=getCharacterByName(effect.target);
+                        if(target) {
+                            const instance=createCharacterInstance(target);
+                            GameState.addToStandby(GameState.player1.battleCard===attacker?'player1':'player2',instance);
+                            await revealCards([instance]);
+                            if(effect.once) (attacker.resources.disabled_skills ||= {})[index]=true;
+                        }
+                    }
+                    break;
+                }
+                case 'draw_gamble': {
+                    const ownerKey=GameState.player1.battleCard===attacker?'player1':'player2';
+                    const cards=[];
+                    let pending=effect.count;
+                    while(pending>0) {
+                        pending--;
+                        const target=drawRandomCharacter(null,this.getDrawPool(ownerKey));
+                        if(!target) break;
+                        const instance=createCharacterInstance(target);cards.push(instance);GameState.addToStandby(ownerKey,instance);
+                        if(await Animations.probabilityRoll(effect.chance,'再抽一張')) pending++;
+                    }
+                    attacker.hp-=Math.max(0,cards.length-effect.free_limit)*effect.damage_per_extra;
+                    if(cards.length) await revealCards(cards);
+                    break;
+                }
+                case 'multi_next_attack':
+                    attacker.nextAttackHits=effect.hits;
+                    break;
                 // --- DAMAGE EFFECTS ---
                 case 'damage':
                     if (window.SoundManager) SoundManager.play('atk');
@@ -851,6 +977,7 @@ const BattleSystem = {
                 case 'buff_atk':
                     attacker.atk += effect.value;
                     GameState.addLog(`${attacker.name} ATK +${effect.value}`, 'skill');
+                    await signature({atk:attacker.atk,gain:effect.value});
                     break;
                 case 'buff_hp_atk':
                     // Current HP Recovery + ATK (Per user rule: hp+ means recovery)
@@ -1083,7 +1210,7 @@ const BattleSystem = {
                     }
                     break;
                 case 'summon_category':
-                    const categoryChar = getRandomFromCategory(effect.category);
+                    const categoryChar = getRandomFromCategory(effect.category,effect.rarity);
                     if (categoryChar) {
                         const inst = createCharacterInstance(categoryChar);
                         GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
@@ -1215,7 +1342,7 @@ const BattleSystem = {
                     GameState.addLog(`${effect.resource} +${effect.value}`, 'skill');
                     break;
                 case 'damage_resource_mult':
-                    await this.applyDamage(attacker, defender, (attacker.resources[effect.resource] || 0) * (effect.mult || 1));
+                    await this.applyDamage(attacker, defender, (attacker.resources[effect.resource] || 0) * (effect.mult || 1) * (effect.resource === 'food' ? attacker.atk : 1));
                     break;
                 case 'damage_scaling_chance':
                     let curChance = attacker.resources.skill_chance || effect.base_chance;
@@ -1261,7 +1388,7 @@ const BattleSystem = {
                     break;
                 case 'damage_or_stun': // 周接輪-蕭邦的夜曲
                     // Keep the same single gameplay RNG roll, then reveal its real result in the nocturne scene.
-                    const nocturneStun = attacker.passive?.effect?.action === 'conditional_stun' && attacker.hp < 10 ? 2 : effect.stun;
+                    const nocturneStun = attacker.passive?.effect?.action === 'conditional_stun' && attacker.hp < (attacker.passive.effect.threshold ?? 10) ? 2 : effect.stun;
                     const nocturneHit = attacker.name === '周接輪'
                         ? Math.floor(window.GameRandom() * 100) + 1 <= effect.chance
                         : await Animations.probabilityRoll(effect.chance, '技能判定');
@@ -1306,7 +1433,7 @@ const BattleSystem = {
                         GameState.addLog(`${defender.name} 被直接擊殺！`, 'damage');
                     }
                     break;
-                case 'damage_ignore_shield': // 奧沙利文-準進
+                case 'damage_ignore_shield': // 奧沙利文字-準進
                     await this.applyDamage(attacker, defender, effect.value || 20, { ignoresShield: true });
                     break;
                 case 'damage_ignore_dodge': // 日本人-偷襲
@@ -1458,7 +1585,7 @@ const BattleSystem = {
 
                 // --- ADDITIONAL BUFF EFFECTS ---
                 case 'buff_dodge': // 水龍頭-太好笑了
-                    attacker.resources.dodge = (attacker.resources.dodge || 30) + effect.value;
+                    attacker.resources.dodge = (attacker.resources.dodge ?? 0) + effect.value;
                     GameState.addLog(`${attacker.name} 閃避率 +${effect.value}%`, 'skill');
                     break;
                 case 'buff_atk_random': // 老利-鋒利度測試
@@ -1963,7 +2090,7 @@ const BattleSystem = {
                     attacker.shield += effect.shield;
                     GameState.addLog(`${effect.resource} +${effect.value}，護盾 +${effect.shield}`, 'skill');
                     break;
-                case 'spend_resource_damage': // 小米-發佈
+                case 'spend_resource_damage': // 小米酒-發佈
                     if ((attacker.resources[effect.resource] || 0) >= effect.cost) {
                         attacker.resources[effect.resource] -= effect.cost;
                         await this.applyDamage(attacker, defender, effect.damage);
@@ -1971,7 +2098,7 @@ const BattleSystem = {
                         GameState.addLog(`${effect.resource} 不足`, 'status');
                     }
                     break;
-                case 'spend_all_resource_damage': // 小米-雷軍
+                case 'spend_all_resource_damage': // 小米酒-雷軍
                     const resAmount = attacker.resources[effect.resource] || 0;
                     attacker.resources[effect.resource] = 0;
                     if (resAmount > 0) {
@@ -2018,6 +2145,7 @@ const BattleSystem = {
                         } else {
                             await signature({ success: false, result: '沒有可召喚的角色' });
                         }
+                        if (ch && effect.suicide) attacker.hp = 0;
 
                         // Steve Jobs shield update
                         if (attacker.passive?.effect?.action === 'apple_passive') {
@@ -2129,11 +2257,11 @@ const BattleSystem = {
                     const oppObj = GameState.getOpponent();
                     if (oppObj.standbyCards.length > 0) {
                         const randEnemy = oppObj.standbyCards[Math.floor(window.GameRandom() * oppObj.standbyCards.length)];
-                        if (attacker.name === '變身茄子') await window.SignatureMotion?.event('v10Eggplant', { name: randEnemy.name });
+                        if (attacker.name === '變變變') await window.SignatureMotion?.event('v10Eggplant', { name: randEnemy.name });
                         await this.evolveCharacter(attacker, randEnemy.name);
                     } else {
                         GameState.addLog('敵方備戰區沒有角色可以複製！', 'status');
-                        if (attacker.name === '變身茄子') await window.SignatureMotion?.event('v10Eggplant', { name: '變身失敗・無目標' });
+                        if (attacker.name === '變變變') await window.SignatureMotion?.event('v10Eggplant', { name: '變身失敗・無目標' });
                     }
                     break;
                 case 'damage_multi':
@@ -2185,6 +2313,7 @@ const BattleSystem = {
                     defender.statusEffects = [];
                     defender.atk = defender.baseAtk || 0; // rough approximation of stat reset
                     GameState.addLog(`${defender.name} 的狀態被清除了`, 'skill');
+                    if (effect.damage) await this.applyDamage(attacker, defender, effect.damage);
                     break;
                 case 'damage_apply_miss_chance':
                     await this.applyDamage(attacker, defender, effect.damage);
@@ -2208,9 +2337,7 @@ const BattleSystem = {
                                 GameState.checkDeath(GameState.currentPlayer === 1 ? 'player2' : 'player1');
                             }
                             if (i < effect.hits - 1) await new Promise(r => setTimeout(r, 200));
-                        } else {
-                            break;
-                        }
+                        } else if (!effect.continue_on_miss) break;
                     }
                     break;
                 case 'damage_or_silence':
@@ -2226,6 +2353,7 @@ const BattleSystem = {
                         defender.hp = 0;
                         GameState.addLog(`${defender.name} 被直接斬殺！`, 'damage');
                     } else {
+                        if (effect.fail_heal) attacker.hp = Math.min(attacker.maxHp,attacker.hp+effect.fail_heal);
                         GameState.addLog('斬殺失敗', 'status');
                     }
                     break;
@@ -2242,8 +2370,11 @@ const BattleSystem = {
                     }
                     break;
                 case 'clear_enemy_dodge':
+                    const clearedDodge = this.getDodgeChance(defender) > 0;
                     defender.statusEffects = defender.statusEffects.filter(e => e.type !== 'dodge' && e.type !== 'dodge_reflect');
-                    if (defender.resources) defender.resources.dodge = 0;
+                    if (defender.resources) { defender.resources.dodge = 0; defender.resources.dodge_chance_bonus = 0; }
+                    defender.statusEffects.push({type:'dodge_zero',name:'閃避封鎖',permanent:true});
+                    if (clearedDodge && effect.refresh_on_success) attacker.cooldowns[attacker.skills.indexOf(skill)] = 0;
                     GameState.addLog(`${defender.name} 的閃避效果被清除了`, 'skill');
                     break;
                 case 'double_next_attack':
@@ -2423,8 +2554,15 @@ const BattleSystem = {
                     GameState.addLog(`Mady時間！獲得全面強化，對手受到削弱`, 'skill');
                     break;
                 case 'apply_atheism':
-                    defender.statusEffects.push({ type: 'atheism', name: '無神論', turns: effect.turns });
-                    GameState.addLog(`${defender.name} 被附加無神論（無法受增益）`, 'status');
+                    if (!defender.statusEffects.some(e => e.type === 'atheism')) {
+                        const atkLoss = Math.min(defender.atk,effect.atk_loss || 0);
+                        defender.atk -= atkLoss;
+                        defender.shield += effect.shield || 0;
+                        defender.statusEffects.push({type:'atheism',name:'無神論',turns:effect.turns});
+                        defender.statusEffects.push({type:'debuff_atk',name:'無神論降攻',value:atkLoss,turns:effect.turns});
+                        defender.statusEffects.push({type:'silence',name:'無神論沉默',turns:effect.turns});
+                    }
+                    GameState.addLog(`${defender.name} 被附加無神論`, 'status');
                     break;
                 case 'summon_chance_scaling':
                     let curSmCh = attacker.resources.summon_chance || effect.base_chance;
@@ -2639,7 +2777,7 @@ const BattleSystem = {
                     GameState.addLog(`${attacker.name} 使用騙術！下次攻擊必中且傷害×2`, 'skill');
                     break;
                 case 'stack_damage_reduction':
-                    attacker.resources.defense_stacks = (attacker.resources.defense_stacks || 0) + effect.reduction;
+                    attacker.resources.defense_stacks = Math.min(effect.limit ?? Infinity,(attacker.resources.defense_stacks || 0) + effect.reduction);
                     GameState.addLog(`防禦力增加 ${effect.reduction}%`, 'skill');
                     break;
                 case 'apply_sleep':
@@ -2690,7 +2828,7 @@ const BattleSystem = {
                     break;
 
                 case 'show_off': // 小資-抽獎 (炫耀效果)
-                    attacker.statusEffects.push({ type: 'show_off', name: '炫耀', dodge_chance: effect.dodge_chance || 35, turns: effect.turns || 2 });
+                    attacker.statusEffects.push({ type: 'show_off', name: '炫耀', dodge_chance: effect.dodge_chance || 35, turns: effect.turns || 2, extend_on_dodge:effect.extend_on_dodge });
                     GameState.addLog(`${attacker.name} 獲得「炫耀」效果 (${effect.dodge_chance}%閃避，成功後延長)`, 'skill');
                     break;
 
@@ -2755,7 +2893,7 @@ const BattleSystem = {
                     }
                     break;
 
-                case 'debuff_atk_percent': // 老黑-震
+                case 'debuff_atk_percent': // 放羊的孩子-震
                     {
                         const debuffAmt = Math.floor(defender.atk * ((effect.value || effect.percent || 60) / 100));
                         defender.statusEffects.push({ type: 'debuff_atk', name: '削弱', value: debuffAmt, turns: effect.turns || 3 });
@@ -2984,12 +3122,12 @@ const BattleSystem = {
                     const buffRoll = Math.floor(window.GameRandom() * 4);
                     switch (buffRoll) {
                         case 0:
-                            attacker.atk += 20;
-                            GameState.addLog('獲得攻擊：ATK +20', 'skill');
+                            attacker.atk += effect.atk ?? 20;
+                            GameState.addLog(`獲得攻擊：ATK +${effect.atk ?? 20}`, 'skill');
                             break;
                         case 1:
-                            attacker.hp = Math.min(attacker.maxHp, attacker.hp + 50);
-                            GameState.addLog('獲得血量：HP +50', 'heal');
+                            attacker.hp = Math.min(attacker.maxHp, attacker.hp + (effect.heal ?? 50));
+                            GameState.addLog(`獲得血量：HP +${effect.heal ?? 50}`, 'heal');
                             break;
                         case 2:
                             await this.applyDamage(attacker, defender, attacker.atk);
@@ -3096,7 +3234,7 @@ const BattleSystem = {
         }
 
         // Check for combo attack passive (小吉)
-        if (attacker.passive?.effect?.action === 'extra_attack_chance') {
+        if (!skill.nested && attacker.passive?.effect?.action === 'extra_attack_chance') {
             const extraChance = Math.min(
                 attacker.passive.effect.max,
                 attacker.passive.effect.base + (attacker.resources.combo_chance || 0)

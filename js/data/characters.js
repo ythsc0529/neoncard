@@ -14,6 +14,23 @@ const ALL_CHARACTERS = [
 // Create lookup maps
 const CHARACTER_BY_ID = {};
 const CHARACTER_BY_NAME = {};
+// Old saved collections/decks continue to resolve to the same stable character IDs.
+const CHARACTER_NAME_ALIASES = {
+    '奧沙利文':'奧沙利文字', '科比布萊恩特':'牢大', '小米':'小米酒',
+    '變身茄子':'變變變', '轟狼':'孤狼', '老黑':'放羊的孩子', '綠褲子':'瘋伊',
+    '勾造的小麥':'小麥', '勞賽':'烙賽', '傳奇肘擊王':'喇叭詹',
+    '老太':'改造人', '監獄王子':'獨眼人', '托你使坦克':'m1a2T', '煌園':'會跟斯'
+};
+
+function canonicalCharacterName(name) {
+    return CHARACTER_NAME_ALIASES[name] || name;
+}
+
+function normalizeCharacterProfile(profile) {
+    if (!profile) return profile;
+    if (Array.isArray(profile.unlockedCharacters)) profile.unlockedCharacters = [...new Set(profile.unlockedCharacters.map(canonicalCharacterName))];
+    return profile;
+}
 
 ALL_CHARACTERS.forEach(char => {
     CHARACTER_BY_ID[char.id] = char;
@@ -40,7 +57,7 @@ function drawRandomCharacter(targetRarity = null, allowedPool = null) {
 
     let candidates = getDrawableCharacters();
     if (allowedPool) {
-        candidates = candidates.filter(c => allowedPool.includes(c.name));
+        candidates = candidates.filter(c => allowedPool.some(name => canonicalCharacterName(name) === c.name));
     }
 
     let rarityCandidates = candidates.filter(c => c.rarity === rarity);
@@ -65,7 +82,7 @@ function drawRandomCharacter(targetRarity = null, allowedPool = null) {
 
 // Get a specific character by name
 function getCharacterByName(name) {
-    return CHARACTER_BY_NAME[name] || null;
+    return CHARACTER_BY_NAME[canonicalCharacterName(name)] || null;
 }
 
 // Get characters by category/tag
@@ -78,9 +95,9 @@ const BALLS = ['籃球', '足球', '排球', '羽球', '高爾夫球', '撞球']
 const PLANETS = ['冥王星', '水星', '金星', '地球', '火星', '木星', '土星', '天王星', '海王星', '北極星', '太陽'];
 const TEAS = ['梅子綠茶', '檸檬紅茶', '水果茶', '台茶18號', '多多綠茶', '烏龍茶', '採茶員'];
 const MOTORCYCLES = ['越野摩托車', '重型摩托車', '水上摩托車', '狗狗肉摩托車'];
-const VEHICLES = ['捷運', '火箭', '輪胎', '單車', '火車', '越野摩托車', '重型摩托車', '水上摩托車', '狗狗肉摩托車', '高鐵', '托你使坦克', '虎式坦克', 'K型戰機', '超級坦克'];
+const VEHICLES = ['捷運', '火箭', '輪胎', '單車', '火車', '越野摩托車', '重型摩托車', '水上摩托車', '狗狗肉摩托車', '高鐵', 'm1a2T', '虎式坦克', 'K型戰機', '超級坦克'];
 
-function getRandomFromCategory(category) {
+function getRandomFromCategory(category, rarity = null) {
     let list;
     switch (category) {
         case 'ball': list = BALLS; break;
@@ -95,6 +112,7 @@ function getRandomFromCategory(category) {
             }
             return null;
     }
+    if (rarity) list = list.filter(name => getCharacterByName(name)?.rarity === rarity);
     const name = list[Math.floor(window.GameRandom() * list.length)];
     return getCharacterByName(name);
 }
@@ -127,6 +145,10 @@ function createCharacterInstance(character) {
 
     // Initialize resources if any
     if (!instance.resources) instance.resources = {};
+    if (instance.attackResource) {
+        instance.atk = (instance.resources[instance.attackResource.resource] || 0) * instance.attackResource.mult;
+        instance.baseAtk = instance.atk;
+    }
 
     // Initial passive initializations (like Genius Boy's initial_dodge or Shield Bro's defense stacks)
     if (instance.passive && instance.passive.effect) {

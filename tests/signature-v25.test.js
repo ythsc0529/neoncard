@@ -32,28 +32,30 @@ function setup(random=.5) {
 
 test('all fourteen active result routes play once after actual resolution, with original values',async()=>{
     for(const [name,index,kind] of [
-        ['綠褲子',0,'greenSmoke'],['綠褲子',1,'greenInjection'],['綠褲子',2,'greenTaunt'],
+        ['瘋伊',0,'greenSmoke'],['瘋伊',1,'greenInjection'],['瘋伊',2,'greenTaunt'],
         ['死靈法師',1,'necroMend'],['死靈法師',2,'necroAscend'],
         ['K型戰機',0,'kDive'],['K型戰機',1,'kJam'],['K型戰機',2,'kFlares'],
         ['開發者',0,'devRewrite'],['開發者',1,'devSilence'],['開發者',2,'devDouble'],
         ['嗚條烏',0,'wuForward'],['嗚條烏',1,'wuReverse'],['嗚條烏',2,'wuDomain']]) {
         const h=setup(),actor=h.card(name);actor.hp=actor.maxHp-5;
+        const initialAtk=actor.atk;
+        const spawnRolls=h.rolls();
         const enemy=await h.use(actor,index);
         assert.equal(h.events.length,1,`${name}/${index}`);assert.equal(h.events[0].kind,kind);
         const d=h.events[0].data;
-        assert.equal(h.rolls(),['kDive','necroAscend'].includes(kind)?1:0);
+        assert.equal(h.rolls()-spawnRolls,['kDive','necroAscend'].includes(kind)?1:0);
         if(['greenInjection','necroMend','wuReverse'].includes(kind)) assert.equal(d.heal,5);
         if(kind==='greenSmoke') assert.equal(actor.statusEffects.at(-1).chance,80);
         if(['greenTaunt','kFlares'].includes(kind)) assert.equal(d.afterAtk,enemy.atk);
         if(kind==='devRewrite') {assert.equal(enemy.atk,0);assert.equal(enemy.statusEffects.at(-1).turns,3);}
         if(kind==='devSilence'||kind==='kJam') assert.equal(enemy.statusEffects.at(-1).turns,2);
-        if(kind==='devDouble') {assert.equal(actor.atk,110);assert.equal(d.beforeAtk,55);}
+        if(kind==='devDouble') {assert.equal(actor.atk,initialAtk*2);assert.equal(d.beforeAtk,initialAtk);}
         if(kind==='wuDomain') assert.equal(actor.statusEffects.at(-1).turns,3);
     }
 });
 
 test('green passive follows the fourth injection, waits for its scene, and never overwrites later buffs',async()=>{
-    const h=setup(),green=h.card('綠褲子');
+    const h=setup(),green=h.card('瘋伊');
     for(let n=0;n<3;n++) await h.use(green,1);
     assert.equal(h.events.filter(e=>e.kind==='greenHornet').length,0);
     let release,finished=false;
@@ -122,8 +124,8 @@ test('hollow passive waits for the second technique before consuming equal nonze
     assert.equal(done,false);assert.equal(wu.resources.forward,1);assert.equal(wu.resources.reverse,1);
     release();await pending;
     assert.deepEqual(h.events.map(e=>e.kind),['wuForward','wuReverse','wuHollow']);
-    assert.equal(wu.resources.forward,0);assert.equal(wu.resources.reverse,0);assert.equal(enemy.hp,640);
-    assert.equal(h.events.at(-1).data.damage,200);
+    assert.equal(wu.resources.forward,0);assert.equal(wu.resources.reverse,0);assert.equal(enemy.hp,720);
+    assert.equal(h.events.at(-1).data.damage,120);
     await h.use(wu,2,enemy);assert.equal(h.events.filter(e=>e.kind==='wuHollow').length,1);
 });
 

@@ -52,12 +52,12 @@ test('all requested skills route once after gameplay; chance results consume one
             if(chance) assert.equal(h.events[0].data.success,roll===0);
             if(kind==='waterCool' && roll===0) assert.equal(h.events[0].data.heal,5,'healing is capped at max HP');
             if(kind==='scooterBattery') assert.equal(a.hp,a.maxHp);
-            if(kind==='eyeInsight') assert.equal(enemy.statusEffects.find(e=>e.type==='silence').turns,1);
+            if(kind==='eyeInsight') assert.equal(enemy.statusEffects.find(e=>e.type==='silence').turns,2);
             if(kind==='eyeWeakness') assert.equal(enemy.hp,210);
             if(kind==='eyeGuard') assert.equal(a.statusEffects.find(e=>e.type==='immunity').hits,1);
             if(kind==='waterFly') assert.equal(a.statusEffects.find(e=>e.type==='dodge').chance,70);
             if(kind==='scooterNoise') assert.equal(enemy.statusEffects.find(e=>e.type==='stun').turns,2);
-            if(kind==='scooterMusic') assert.equal(a.nextAttackMult,100);
+            if(kind==='scooterMusic') assert.equal(a.atk,a.baseAtk+5);
             if(kind==='dirtTrek') assert.equal(a.maxHp,roll===0?600:300);
         }
     }

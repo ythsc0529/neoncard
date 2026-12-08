@@ -53,33 +53,33 @@
             `<div class="v21-stage q25-stage q25-${kind}${d.success===false?' failed':''}${d.outcome==='dodged'?' dodged':''}${d.outcome==='blocked'?' blocked':''}"><header>${esc(title)}</header><svg class="v21-art q25-art" viewBox="0 0 400 410" aria-hidden="true" stroke="#171717" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${draw(d)}</svg><div class="v21-result">${String(d.result ?? result(d)).split('・').map(s=>`<span>${esc(s)}</span>`).join('・')}</div></div>`};
     }
 
-    scene('greenSmoke','綠褲子・煙幕',[
-        '綠褲子側身把煙幕罐拉出','手臂甩動，罐子沿拋物線落地','煙罐旋開，三股厚煙遮斷敵方瞄準線，人物沿煙後側步移位','80% 閃避持續兩回合','煙層分開，只留一道遠去腳印'],()=>`
-        ${floor}${actor('綠褲子',137,249,.87,'q25-smoke-man')}
+    scene('greenSmoke','瘋伊・煙幕',[
+        '瘋伊側身把煙幕罐拉出','手臂甩動，罐子沿拋物線落地','煙罐旋開，三股厚煙遮斷敵方瞄準線，人物沿煙後側步移位','80% 閃避持續兩回合','煙層分開，只留一道遠去腳印'],()=>`
+        ${floor}${actor('瘋伊',137,249,.87,'q25-smoke-man')}
         ${p('M354 167 161 258 M354 181 169 279','none','q25-sight','#bc6250',4)}
         ${group('q25-can',p('M194 290 H222 V333 H194Z','#8b9d7a')+p('M199 283 H218 V290 M195 305 H220'))}
         ${group('q25-smoke',p('M20 341 Q-5 286 41 277 Q19 217 84 216 Q104 169 145 214 Q198 183 217 234 Q269 216 285 268 Q351 244 376 306 L389 352Z','#a6b49a')+p('M72 283 Q38 247 84 239 M143 280 Q113 239 151 229 M240 309 Q281 267 314 298','none','','#67795c'))}
         ${p('M101 362 116 357 M145 373 161 368','none','q25-footprints','#53654b',9)}`,()=> '閃避率 +80%・持續 2 回合');
 
-    scene('greenInjection','綠褲子・激素針',[
+    scene('greenInjection','瘋伊・激素針',[
         '醫療包展開，鏡頭切向前臂','針管刻度特寫，拇指抵住活塞','針尖進入手臂，活塞壓下；兩枚定時治療貼隨脈搏亮起','實際立即回復量與每回合治療','拔出針管，貼布蓋住針口'],d=>`
-        ${actor('綠褲子',83,153,.54,'q25-medic')}${p('M5 307 Q79 276 146 284 L390 284 V363 H149 Q78 365 5 344Z','#e7c59d','q25-arm')}
+        ${actor('瘋伊',83,153,.54,'q25-medic')}${p('M5 307 Q79 276 146 284 L390 284 V363 H149 Q78 365 5 344Z','#e7c59d','q25-arm')}
         ${needle('q25-syringe')}${p('M58 207 V236','none','q25-plunger','#819583',14)}${hand('q25-thumb',60,170)}
         ${[0,1].map(i=>placed(233+i*89,119,1,group(`q25-patch q25-patch-${i}`,p('M-31-30 H31 V30 H-31Z','#d3dfbc')+p('M-14 0 H14 M0-14 V14','none','','#bc6250',7)+text(0,59,`第 ${i+1} 回合`,'q25-small')))).join('')}
         ${p('M289 290 H346 V340 H289Z','#f0e5bd','q25-bandage')}`,d=>`立即回復 ${d.heal ?? 60} HP・每回合治療 ${d.regen ?? 30} HP ×${d.turns ?? 2}`,{heal:60,regen:30,turns:2});
 
-    scene('greenTaunt','綠褲子・唐',[
-        '對手舉劍擺出攻勢，綠褲子從側格探頭','眼鏡歪斜、嘴角拉開，向對方做誇張鬼臉','鏡頭突然推近歪臉，對手愣住，武器連同肩膀一起垂下','顯示對手真正永久降低的攻擊力','綠褲子扶正眼鏡縮回格外'],d=>`
+    scene('greenTaunt','瘋伊・唐',[
+        '對手舉劍擺出攻勢，瘋伊從側格探頭','眼鏡歪斜、嘴角拉開，向對方做誇張鬼臉','鏡頭突然推近歪臉，對手愣住，武器連同肩膀一起垂下','顯示對手真正永久降低的攻擊力','瘋伊扶正眼鏡縮回格外'],d=>`
         ${floor}${target('q25-taunt-enemy')}${p('M26 68 H191 V304 H26Z','#b8c59f')}
-        ${actor('綠褲子',104,211,.64,'q25-taunter')}
+        ${actor('瘋伊',104,211,.64,'q25-taunter')}
         ${group('q25-face',p('M49 122 Q51 61 103 68 Q153 61 159 122 L143 167 Q101 201 61 166Z','#e7c59d')+p('M51 105 62 67 137 67 156 105','#56553f')+p('M52 110 94 101 99 128 57 137 M109 107 151 117 146 144 104 134 M97 117 H108')+p('M81 154 Q116 138 135 162 Q119 185 94 168Z','#bc6250')+p('M116 160 122 177','#e4a998'))}
         ${p('M236 112 222 96 M254 105 V80 M274 113 290 94','none','q25-surprise','#bc6250',7)}`,d=>`對手 ATK ${d.beforeAtk ?? 30} → ${d.afterAtk ?? 20}・永久降低 ${d.loss ?? 10}`,{beforeAtk:30,afterAtk:20,loss:10});
 
-    scene('greenHornet','綠褲子・虎頭蜂',[
-        '四支用過的針筒依序扣入腰包','第四格鎖定，蜂翼影子在背後展開','綠褲子蹬地躍起，墨線沿雙臂拉成蜂刺，整個身影刺穿上方畫格','攻擊力設為實際的 100','蜂翼折回，落地收勢'],d=>`
+    scene('greenHornet','瘋伊・虎頭蜂',[
+        '四支用過的針筒依序扣入腰包','第四格鎖定，蜂翼影子在背後展開','瘋伊蹬地躍起，墨線沿雙臂拉成蜂刺，整個身影刺穿上方畫格','攻擊力設為實際的 100','蜂翼折回，落地收勢'],d=>`
         ${floor}${[0,1,2,3].map(i=>placed(-3+i*98,285,.27,group(`q25-dose q25-dose-${i}`,needle('')+text(195,302,i+1)))).join('')}
         ${group('q25-wings',p('M192 233 Q21 72 31 185 Q40 252 181 265 M208 233 Q379 72 369 185 Q360 252 219 265','#edda97')+p('M190 243 65 176 M210 243 335 176','none','','#a7904f'))}
-        ${actor('綠褲子',200,237,.84,'q25-hornet-man')}${p('M147 230 107 155 149 194 M254 230 294 155 251 194','#d8b64f','q25-stingers')}
+        ${actor('瘋伊',200,237,.84,'q25-hornet-man')}${p('M147 230 107 155 149 194 M254 230 294 155 251 194','#d8b64f','q25-stingers')}
         ${text(200,77,`ATK ${d.atk ?? 100}`,'q25-hornet-atk')}`,d=>`激素針累積 ${d.count ?? 4} 次・ATK 設為 ${d.atk ?? 100}`,{count:4,atk:100});
 
     scene('necroSummon','死靈法師・召喚',[
@@ -182,10 +182,10 @@
         ${circle(92,114,32,'#819fb8','q25-hollow-blue')}${circle(301,114,32,'#bc6250','q25-hollow-red')}
         ${p('M92 114 Q194 34 301 114','none','q25-hollow-orbit','#9a87ad',4)}
         ${group('q25-purple-wave',circle(245,227,66,'#a28bb0')+p('M199 227 Q201 170 257 189 Q293 211 259 250 Q229 273 219 235 Q222 210 244 216','none','','#e5d8e4',8)+p('M189 217 119 234 198 260','#8d739b'))}
-        ${p('M146 368 400 284 V370 L228 401Z','#fffdf7','q25-hollow-trench')}${text(200,54,'順轉 0 ／ 反轉 0','q25-zero-count')}`,d=>`虛式・直接扣除 ${d.damage ?? 200} HP・順轉／反轉歸零`,{damage:200},6100);
+        ${p('M146 368 400 284 V370 L228 401Z','#fffdf7','q25-hollow-trench')}${text(200,54,'順轉 0 ／ 反轉 0','q25-zero-count')}`,d=>`虛式・直接扣除 ${d.damage ?? 120} HP・順轉／反轉歸零`,{damage:120},6100);
 
     const skillKinds = {
-        '綠褲子/煙幕':'greenSmoke','綠褲子/激素針':'greenInjection','綠褲子/唐':'greenTaunt',
+        '瘋伊/煙幕':'greenSmoke','瘋伊/激素針':'greenInjection','瘋伊/唐':'greenTaunt',
         '死靈法師/亡靈治癒':'necroMend','死靈法師/進化':'necroAscend',
         'K型戰機/俯衝轟炸':'kDive','K型戰機/雷達干擾':'kJam','K型戰機/誘餌彈':'kFlares',
         '開發者/程式改寫':'devRewrite','開發者/skill=false':'devSilence','開發者/*=2':'devDouble',

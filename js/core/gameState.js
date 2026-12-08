@@ -421,6 +421,10 @@ const GameState = {
     // Process status effects
     processStatusEffects(card) {
         if (!card || !card.statusEffects) return;
+        if (card.passive?.effect?.action === 'immune_all_status') {
+            card.statusEffects = [];
+            return;
+        }
 
         card.statusEffects = card.statusEffects.filter(effect => {
             // 1. Process special turn-start/end behaviors
@@ -643,6 +647,18 @@ const GameState = {
         }
 
         switch (effect.action) {
+            case 'immune_all_status':
+                card.statusEffects = [];
+                break;
+            case 'heal_max_hp_percent':
+                card.hp = Math.min(card.maxHp,card.hp+Math.floor(card.maxHp*effect.percent/100));
+                break;
+            case 'buff_atk_on_skill':
+                if(trigger==='on_skill' && args.skillName===effect.skill) card.atk+=effect.value;
+                break;
+            case 'dodge_growth_chance':
+                if(trigger==='on_turn_start' && window.GameRandom()*100<effect.chance) card.resources.dodge=(card.resources.dodge || 0)+effect.value;
+                break;
             case 'buff_atk':
                 card.atk += effect.value;
                 this.addLog(`${card.name} 被動 [${card.passive.name}]：ATK +${effect.value}`, 'skill');
@@ -667,6 +683,7 @@ const GameState = {
                 break;
             case 'buff_max_hp_atk':
                 if (effect.trigger === 'on_skill_count') {
+                    if (trigger !== 'on_skill_count') break;
                     if (!card.resources) card.resources = {};
                     if (!effect.skill || args.skillName === effect.skill) {
                         const countKey = `skill_count_${effect.skill || 'all'}`;
@@ -692,8 +709,9 @@ const GameState = {
                 this.addLog(`${card.name} 被動 [${card.passive.name}]：恢復 ${effect.value} HP`, 'heal');
                 break;
             case 'heal_turn_number': // 太陽-黑子
-                card.hp = Math.min(card.maxHp, card.hp + this.turnCount);
-                this.addLog(`${card.name} 被動 [${card.passive.name}]：恢復 ${this.turnCount} HP`, 'heal');
+                const turnHeal = Math.min(this.turnCount,effect.limit ?? Infinity);
+                card.hp = Math.min(card.maxHp, card.hp + turnHeal);
+                this.addLog(`${card.name} 被動 [${card.passive.name}]：恢復 ${turnHeal} HP`, 'heal');
                 break;
             case 'scale_with_turn': // 冥王星-遠離
                 // Per user rule: hp+ means recovery. If they want max hp, they say "血量上限".
@@ -747,7 +765,7 @@ const GameState = {
                     else await Animations.drawCards(drawn);
                 }
                 break;
-            case 'add_resource': // 小米-研發, 高鐵-速度, Peter-特選
+            case 'add_resource': // 小米酒-研發, 高鐵-速度, Peter-特選
                 card.resources[effect.resource] = (card.resources[effect.resource] || 0) + effect.value;
                 if (effect.resource === 'special_count') {
                     this.addLog(`${card.name} 特選 +1 (${card.resources[effect.resource]})`, 'skill');
@@ -872,7 +890,7 @@ const GameState = {
                 }
                 break;
             case 'summon_chance':
-                if (trigger === 'on_attack' || trigger === 'on_death') {
+                if (trigger === 'on_attack' || trigger === 'on_death' || trigger === 'on_turn_end') {
                     if (window.GameRandom() * 100 < effect.chance) {
                         const targetChar = getCharacterByName(effect.target);
                         if (targetChar) {
@@ -895,7 +913,7 @@ const GameState = {
                     if (skillCounts[skillKey] === effect.count) {
                         card.atk = effect.value;
                         this.addLog(`${card.name} 被動 [${card.passive.name}]：ATK 設為 ${effect.value}`, 'skill');
-                        if (card.name === '綠褲子') await window.SignatureMotion?.event('greenHornet', { count: skillCounts[skillKey], atk: card.atk });
+                        if (card.name === '瘋伊') await window.SignatureMotion?.event('greenHornet', { count: skillCounts[skillKey], atk: card.atk });
                     }
                 } else if (trigger === 'on_skill_success') {
                     card.atk = effect.value;
@@ -987,12 +1005,12 @@ const GameState = {
             case 'revive_decaying_chance':
                 break;
             case 'tiger_tank_wear':
-                if (trigger === 'on_attack' || trigger === 'on_skill_success') {
+                if (trigger === 'on_attack' || trigger === 'on_turn_start') {
                     if (!card.resources) card.resources = {};
                     if (card.resources.broken) break;
 
-                    card.resources.wear_chance = (card.resources.wear_chance || 0) + 5;
-                    if (window.GameRandom() * 100 < card.resources.wear_chance) {
+                    if (trigger === 'on_attack') card.resources.wear_chance = (card.resources.wear_chance || 0) + 5;
+                    if (trigger === 'on_turn_start' && window.GameRandom() * 100 < (card.resources.wear_chance || 0)) {
                         card.resources.broken = true;
                         card.atk = Math.max(0, card.atk - 50);
                         this.addLog(`${card.name} 觸發品質不良，砲管損壞！ATK 下降 50`, 'status');
@@ -1214,7 +1232,7 @@ const GameState = {
                 }
                 break;
 
-            case 'stats_buff_vs_character': // 監獄王子-監獄王子
+            case 'stats_buff_vs_character': // 獨眼人-獨眼人
                 if (trigger === 'passive') {
                     const opp = this.getOpponent().battleCard;
                     if (opp && opp.name === effect.target) {
@@ -1237,6 +1255,7 @@ const GameState = {
             case 'refresh_skills_cd': // 小資-很會抽
                 if (trigger === 'on_skill_count') {
                     if (!card.resources) card.resources = {};
+                    if ((card.resources.refresh_count || 0) >= (effect.limit ?? Infinity)) break;
                     const skName = args.skillName;
                     if (!effect.skill || skName === effect.skill) {
                         const ck = `skill_count_${effect.skill || 'all'}`;
@@ -1245,6 +1264,7 @@ const GameState = {
                             card.resources.skill_counts[effect.skill || 'all'] = card.resources[ck];
                         }
                         if (card.resources[ck] >= effect.count) {
+                            card.resources.refresh_count = (card.resources.refresh_count || 0) + 1;
                             card.resources[ck] = 0;
                             if (card.resources.skill_counts) card.resources.skill_counts[effect.skill || 'all'] = 0;
                             card.cooldowns = {};
@@ -1377,7 +1397,7 @@ const GameState = {
                 if (trigger === 'passive') {
                     const missing = card.maxHp - card.hp;
                     const stepBonus = Math.floor(missing / (effect.per_hp_loss || 10)) * (effect.atk_per || 1);
-                    const cappedBonus = Math.min(stepBonus, effect.limit || 30);
+                    const cappedBonus = Math.min(stepBonus, effect.limit ?? Infinity);
                     const prevBonus = card.resources.huangai_atk_bonus || 0;
                     if (cappedBonus !== prevBonus) {
                         card.atk = card.atk - prevBonus + cappedBonus;
@@ -1386,7 +1406,7 @@ const GameState = {
                 }
                 break;
 
-            case 'add_dodge': // 勾造的小麥, 函數
+            case 'add_dodge': // 小麥, 函數
                 if (trigger === 'on_enter' || trigger === 'passive') {
                     if (!card.resources) card.resources = {};
                     if (!card.resources.dodge_inited) {
@@ -1396,14 +1416,14 @@ const GameState = {
                 }
                 break;
 
-            case 'dodge_chance': // 以柔克剛, 煌園, 周瑜-dodge_and_reduction
+            case 'dodge_chance': // 以柔克剛, 會跟斯, 周瑜-dodge_and_reduction
                 if (trigger === 'passive') {
                     if (!card.resources) card.resources = {};
                     card.resources.dodge = effect.value || effect.chance || 0;
                 }
                 break;
 
-            case 'summon_chance_category': // 勞賽-好長官
+            case 'summon_chance_category': // 烙賽-好長官
                 if (trigger === 'on_turn_start') {
                     if (window.GameRandom() * 100 < (effect.chance || 30)) {
                         const ownerKey = this.player1.battleCard === card || this.player1.standbyCards.includes(card) ? 'player1' : 'player2';
@@ -1561,7 +1581,12 @@ const GameState = {
 
             // HP loss trigger (E人-血怒)
             case 'buff_atk_per_hp':
-                // This is handled in applyDamage by calculating ATK bonus from HP lost
+                const hpLost = Math.max(0,card.maxHp-card.hp);
+                const hpLossBonus = effect.atk_per_hp !== undefined
+                    ? Math.floor(hpLost*effect.atk_per_hp)
+                    : Math.floor(hpLost/(effect.ratio || 10))*(effect.atk || 0);
+                card.atk += hpLossBonus-(card.resources.missing_hp_bonus || 0);
+                card.resources.missing_hp_bonus=hpLossBonus;
                 break;
 
             // Sacrifice HP for ATK (超凡-血祭)
@@ -1666,7 +1691,7 @@ const GameState = {
                 }
                 break;
 
-            // Buff ATK when low HP (科比布萊恩特-曼巴精神 with action: low_hp_buff)
+            // Buff ATK when low HP (牢大-曼巴精神 with action: low_hp_buff)
             case 'buff_atk_low_hp':
             case 'low_hp_buff':
                 if (!card.resources) card.resources = {};
@@ -1851,6 +1876,7 @@ const GameState = {
                 break;
             }
         }
+        if (card.attackResource) card.atk = (card.resources[card.attackResource.resource] || 0) * card.attackResource.mult;
     },
 
     // Process turn interval passives (called from processStartOfTurn)
@@ -1864,14 +1890,18 @@ const GameState = {
                 case 'draw': // 開發者-localstorage
                     await this.processPassive(card, 'on_turn_interval');
                     break;
-                case 'summon': // 奧沙利文-147
+                case 'add_resource':
+                    card.resources[effect.resource] = (card.resources[effect.resource] || 0) + effect.value;
+                    if (card.attackResource) card.atk = card.resources[card.attackResource.resource] * card.attackResource.mult;
+                    break;
+                case 'summon': // 奧沙利文字-147
                     const owner = this.player1.battleCard === card ? 'player1' : 'player2';
                     const targetChar = getCharacterByName(effect.target);
                     if (targetChar) {
                         const inst = createCharacterInstance(targetChar);
                         this[owner].standbyCards.push(inst);
                         this.addLog(`${card.name} 被動 [${card.passive.name}]：召喚了 ${inst.name}`, 'skill');
-                        await Animations.drawCards([inst], { scene: card.name === '奧沙利文' ? 'snooker' : null });
+                        await Animations.drawCards([inst], { scene: card.name === '奧沙利文字' ? 'snooker' : null });
                     }
                     break;
                 case 'summon_category': // 伽利略-天文天才 (summon_category action)

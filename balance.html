@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#fffdf7">
+    <title>版本調整紀錄｜霓虹牌</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/balance-journal.css?v=1">
+    <script src="js/theme.js"></script>
+    <script defer src="js/data/balanceUpdates.js?v=2.8.22"></script>
+    <script defer src="js/ui/balanceJournal.js?v=1"></script>
+</head>
+<body class="balance-page">
+    <main class="balance-shell">
+        <nav class="balance-nav"><a href="index.html">← 返回大廳</a><span>NEON CARD / PATCH JOURNAL</span><a href="characters.html">角色圖鑑 ↗</a></nav>
+        <header class="balance-hero">
+            <div><p class="balance-kicker">每一次調整，都有跡可循。</p><h1>版本調整<br><em>紀錄！</em></h1><p class="balance-lead">看看你的王牌，這次有什麼改變。</p></div>
+            <div class="balance-cover" aria-hidden="true"><span class="balance-cover-up">↑ 增強</span><span class="balance-cover-vs">改變<br>戰局</span><span class="balance-cover-down">↓ 削弱</span><span class="balance-cover-stamp">NEW MATCH.<br>NEW POSSIBILITIES.</span></div>
+        </header>
+        <section class="balance-edition" aria-labelledby="editionTitle">
+            <div class="balance-edition-meta"><label for="balanceVersion">選擇版本<select id="balanceVersion" aria-label="選擇版本"></select></label><span id="balanceDate"></span></div>
+            <div class="balance-edition-heading"><p id="balanceVersionTag"></p><h2 id="editionTitle"></h2></div>
+            <p id="balanceIntro" class="balance-intro"></p>
+            <ul id="balanceHighlights" class="balance-highlights"></ul>
+            <div id="balanceCounts" class="balance-counts" aria-label="本版調整總覽"></div>
+        </section>
+        <section class="balance-records" aria-labelledby="recordsTitle">
+            <div class="balance-section-heading"><h2 id="recordsTitle">逐角看變化</h2><span>BEFORE → AFTER</span></div>
+            <div class="balance-controls">
+                <label class="balance-search" for="balanceSearch">找你的角色<input id="balanceSearch" type="search" placeholder="搜尋角色、舊名稱或技能" autocomplete="off"></label>
+                <div id="balanceFilters" class="balance-filters" role="group" aria-label="調整分類"></div>
+            </div>
+            <p id="balanceResults" class="balance-results" role="status" aria-live="polite"></p>
+            <div id="balanceEntries" class="balance-entries"></div>
+            <p id="balanceEmpty" class="balance-empty" hidden>這個篩選下沒有角色。換個名稱或分類再找找。</p>
+        </section>
+        <footer class="balance-footer"><a href="index.html">返回大廳，試試新的搭配 ↗</a><p>歷次調整將持續收錄在這裡。</p></footer>
+    </main>
+</body>
+</html>

@@ -116,7 +116,7 @@
         <div class="energy-mass">m</div><div class="energy-equation">E = mc²</div><div class="energy-beam a"></div><div class="energy-beam b"></div><div class="energy-card a">愛因斯坦</div><div class="energy-card b">愛因斯坦</div>`, '愛因斯坦 ×2 加入牌組');
     add('v10OppenDeath','奧本海默・死神','計畫指針選定三條路線，原子核心發光並揭示實際效果。',{plan:8,result:'護盾 50・80 傷害・原子彈 +50'},d=>`
         <div class="death-dial"><i></i><b>${e(d.plan)}</b></div><div class="death-branch low">低計畫<br>80 傷害</div><div class="death-branch mid">中計畫<br>恢復 30</div><div class="death-branch high">高計畫<br>護盾 50</div><div class="death-core">原子</div><div class="death-ray"></div>`,d=>d.result);
-    add('v10Eggplant','變身茄子・變身','茄子卡扭成紫色剪影，翻轉後露出實際對手備戰角色。',{name:'黃蓋'},d=>`
+    add('v10Eggplant','變變變・變身','茄子卡扭成紫色剪影，翻轉後露出實際對手備戰角色。',{name:'黃蓋'},d=>`
         <div class="egg-card"><div class="egg-vegetable">茄子</div></div><div class="egg-portal"></div><div class="egg-silhouette"></div><div class="egg-result"><small>變身結果</small>${e(d.name)}</div>`,d=>d.name.startsWith('變身失敗') ? d.name : `變身為 ${d.name}`);
 
     const skillKinds = {
@@ -136,7 +136,7 @@
         const key = `${attacker?.name}/${skill?.name}`;
         // These reveal a rolled result or a randomly selected card after the effect resolves.
         if (['周瑜/妙計','大吉/大吉領紅茶','小偷/偷','豬自清/橘子',
-            '李白/喝酒','庫裡面/三分球','變身茄子/變身'].includes(key)) return Promise.resolve();
+            '李白/喝酒','庫裡面/三分球','變變變/變身'].includes(key)) return Promise.resolve();
         const kind = skillKinds[key];
         if (!kind) return originalCombat({ attacker, defender, skill });
         const plan = attacker?.resources?.plan || 0;

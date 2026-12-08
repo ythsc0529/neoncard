@@ -119,7 +119,7 @@
         <div class="op-route r1">傷害</div><div class="op-route r2">回復</div><div class="op-route r3">護盾</div><div class="op-flash">臨界！</div>
         <div class="v19-readout op-report"><small>實驗報告</small><strong>${e(d.result||`計畫 ${d.plan??'?'}・效果結算`)}</strong></div>`);
 
-    define('v10Eggplant','變身茄子・變身','茄子連著綠色蒂頭從菜籃躍上舞台；紫色身體被聚光燈拉成目標輪廓，兩側果皮像幕布揭開；真實角色卡登場，失敗則幕布合回。',[6400,310,1510,3450],d=>{
+    define('v10Eggplant','變變變・變身','茄子連著綠色蒂頭從菜籃躍上舞台；紫色身體被聚光燈拉成目標輪廓，兩側果皮像幕布揭開；真實角色卡登場，失敗則幕布合回。',[6400,310,1510,3450],d=>{
         const failed=String(d.name||'').startsWith('變身失敗');
         return `<div class="eg-basket"></div><div class="eg-spotlight"></div><div class="eg-eggplant"><i></i></div><div class="eg-shadow"></div>
             <div class="eg-peel left"></div><div class="eg-peel right"></div><div class="eg-card ${failed?'failed':''}">${e(failed?'茄子':d.name||'新角色')}</div><div class="eg-word">變！</div>

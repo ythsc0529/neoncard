@@ -97,7 +97,9 @@ const UserProfile = (() => {
                 db().collection('users').doc(uid).set(updates, { merge: true }).catch(e => console.error('[UserProfile] auto-update failed:', e));
             }
             
-            return { uid: doc.id, ...data };
+            const profile = { uid: doc.id, ...data };
+            // Present renamed cards locally; do not rewrite the player's stored collection.
+            return typeof normalizeCharacterProfile === 'function' ? normalizeCharacterProfile(profile) : profile;
         } catch (e) {
             _lastProfileError = e;
             console.error('[UserProfile] getProfile:', e);

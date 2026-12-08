@@ -55,7 +55,7 @@ test('combat routing uses named skills and waits for rolled outcomes', async () 
     assert.doesNotMatch(motion.scenes.v10ZhouCall.markup({ name: undefined }), /undefined/);
     assert.match(motion.scenes.v10OppenDeath.markup(calls.at(-1).data), /原子彈 \+50/);
     const count = calls.length;
-    for (const [name, skill] of [['周瑜','妙計'],['大吉','大吉領紅茶'],['小偷','偷'],['豬自清','橘子'],['李白','喝酒'],['庫裡面','三分球'],['變身茄子','變身']]) {
+    for (const [name, skill] of [['周瑜','妙計'],['大吉','大吉領紅茶'],['小偷','偷'],['豬自清','橘子'],['李白','喝酒'],['庫裡面','三分球'],['變變變','變身']]) {
         await motion.combat({ attacker: { name }, skill: { name: skill } });
     }
     assert.equal(calls.length, count);

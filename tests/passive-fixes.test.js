@@ -28,8 +28,8 @@ function setup() {
     return { c, state, battle, card, use, events, draws, animations };
 }
 
-test('綠褲子只計入成功施放的激素針，第四次將攻擊設為100且不重複覆寫', async () => {
-    const h = setup(), green = h.card('綠褲子');
+test('瘋伊只計入成功施放的激素針，第四次將攻擊設為100且不重複覆寫', async () => {
+    const h = setup(), green = h.card('瘋伊');
     await h.use(green, 0);
     assert.equal(green.resources.skill_counts['激素針'], 0);
     green.statusEffects.push({ type: 'silence' });

@@ -12,14 +12,14 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <script src="js/theme.js"></script>
     <script src="js/core/auth.js?v=safari1"></script>
-    <script src="js/core/userProfile.js"></script>
-    <script src="js/data/characters_part1.js"></script>
-    <script src="js/data/characters_part2.js"></script>
-    <script src="js/data/characters_part3.js"></script>
-    <script src="js/data/characters_part4.js"></script>
-    <script src="js/data/characters_part5.js"></script>
-    <script src="js/data/characters_part6.js"></script>
-    <script src="js/data/characters.js"></script>
+    <script src="js/core/userProfile.js?v=balance20261208"></script>
+    <script src="js/data/characters_part1.js?v=balance20261208"></script>
+    <script src="js/data/characters_part2.js?v=balance20261208"></script>
+    <script src="js/data/characters_part3.js?v=balance20261208"></script>
+    <script src="js/data/characters_part4.js?v=balance20261208"></script>
+    <script src="js/data/characters_part5.js?v=balance20261208"></script>
+    <script src="js/data/characters_part6.js?v=balance20261208"></script>
+    <script src="js/data/characters.js?v=balance20261208"></script>
     <style>
         body {
             background-color: var(--bg-dark);
@@ -311,7 +311,7 @@
             const grid = document.getElementById('charGrid');
             grid.innerHTML = '';
             
-            const ownedNames = Array.isArray(myProfile?.unlockedCharacters) ? myProfile.unlockedCharacters : [];
+            const ownedNames = Array.isArray(myProfile?.unlockedCharacters) ? myProfile.unlockedCharacters.map(canonicalCharacterName) : [];
             const ownedCount = allChars.filter(c => ownedNames.includes(c.name)).length;
             document.getElementById('collectionStats').textContent = `收集度: ${ownedCount} / ${allChars.length} (${allChars.length ? Math.round(ownedCount / allChars.length * 100) : 0}%)`;
             
@@ -345,7 +345,7 @@
                 card.className = `character-card glass ${rarityClass} ${isOwned ? '' : 'locked'}`;
                 
                 const hpVal = typeof c.hp === 'object' ? `${c.hp.min}~${c.hp.max}` : (c.hp || '?');
-                const atkVal = typeof c.atk === 'object' ? `${c.atk.min}~${c.atk.max}` : (c.atk || '?');
+                const atkVal = c.attackResource ? '4×齒輪' : typeof c.atk === 'object' ? `${c.atk.min}~${c.atk.max}` : (c.atk || '?');
                 
                 card.innerHTML = `
                     <div class="character-header">
