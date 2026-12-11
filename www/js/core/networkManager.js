@@ -5,6 +5,10 @@ class NetworkManager {
         this.isHost = false;
         this.roomId = null;
         this.connected = false;
+        this.connectionAttempt = 0;
+        this.cancelPending = null;
+        this.iceCache = null;
+        this.relayAvailable = false;
 
         // Callbacks
         this.onConnected = null;
@@ -27,160 +31,182 @@ class NetworkManager {
         return result;
     }
 
-    async initHost() {
-        this.isHost = true;
-        this.roomId = sessionStorage.getItem('last_host_room_id') || this.generateShortId();
-        sessionStorage.setItem('last_host_room_id', this.roomId);
+    static error(type, message) {
+        return Object.assign(new Error(message), { type });
+    }
 
-        // Use a unique peer ID each time to avoid "ID taken" if previous session
-        // hasn't fully expired from PeerJS server yet
-        const uniqueSuffix = Date.now().toString(36).slice(-4);
-        const peerId = 'neoncard-' + this.roomId + '-' + uniqueSuffix;
+    getErrorMessage(error) {
+        const messages = {
+            timeout: '連線逾時，請確認雙方網路後重新加入。',
+            'relay-unavailable': '連線逾時，中繼服務暫時無法使用，請稍後再試。',
+            'auth-required': '登入已過期，請返回大廳重新登入。',
+            'peer-unavailable': '找不到房主，請確認房主仍在大廳及房間代碼正確。',
+            'room-register-failed': '房間登記失敗，請稍後重新建立。',
+            'permission-denied': '無法存取房間，請重新登入後再試。',
+            cancelled: '連線已取消。'
+        };
+        return messages[error?.type] || '網路連線失敗，請稍後再試。';
+    }
 
-        return new Promise((resolve, reject) => {
-            try {
-                if (this.peer) { this.peer.destroy(); this.peer = null; }
-                this.peer = new Peer(peerId);
+    isRetryableError(error) {
+        return ['timeout', 'peer-unavailable', 'network', 'server-error', 'socket-error',
+            'socket-closed', 'webrtc', 'relay-unavailable'].includes(error?.type);
+    }
 
-                const timeout = setTimeout(() => {
-                    reject(new Error('連線逾時，請重試'));
-                }, 15000);
-
-                this.peer.on('open', (id) => {
-                    clearTimeout(timeout);
-                    console.log('Host created with ID:', id);
-                    resolve(this.roomId);
+    async getPeerOptions() {
+        const fallback = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }], sdpSemantics: 'unified-plan' } };
+        const user = window.AuthManager?.getCurrentUser();
+        if (!user?.getIdToken) throw NetworkManager.error('auth-required', '請先登入');
+        if (this.iceCache?.uid === user.uid && this.iceCache.until > Date.now()) {
+            this.relayAvailable = true;
+            return this.iceCache.options;
+        }
+        this.iceCache = null;
+        this.relayAvailable = false;
+        const controller = new AbortController();
+        let timeout;
+        try {
+            const request = (async () => {
+                const token = await user.getIdToken();
+                if (controller.signal.aborted) throw new Error('relay timeout');
+                const response = await fetch('https://uptocard.netlify.app/.netlify/functions/turn-credentials', {
+                    method: 'POST', cache: 'no-store', credentials: 'omit', signal: controller.signal,
+                    headers: { Authorization: 'Bearer ' + token }
                 });
-
-                this.peer.on('connection', (c) => {
-                    if (this.conn) { c.close(); return; }
-                    this.conn = c;
-                    this.conn.on('open', () => { this.setupConnection(); });
-                });
-
-                this.peer.on('error', (err) => {
-                    clearTimeout(timeout);
-                    console.error('Peer error:', err);
-                    if (this.onError) this.onError(err);
-                    reject(err);
-                });
-            } catch (err) {
-                reject(err);
-            }
-        });
+                if (response.status === 401) throw NetworkManager.error('auth-required', '請重新登入');
+                if (!response.ok) throw new Error('relay unavailable');
+                const data = await response.json();
+                if (controller.signal.aborted) throw new Error('relay timeout');
+                const relay = data.iceServers?.find(server => typeof server.username === 'string' && server.username &&
+                    typeof server.credential === 'string' && server.credential && Array.isArray(server.urls) &&
+                    server.urls.length && server.urls.every(url => /^turn:free\.expressturn\.com:3478\?transport=(udp|tcp)$/.test(url)));
+                if (!relay) throw new Error('invalid relay configuration');
+                const options = { config: { iceServers: [...fallback.config.iceServers, relay], sdpSemantics: 'unified-plan' } };
+                if (window.AuthManager.getCurrentUser()?.uid !== user.uid) throw NetworkManager.error('auth-required', '帳號已變更');
+                this.iceCache = { uid: user.uid, until: Date.now() + 300000, options };
+                return options;
+            })();
+            const options = await Promise.race([request, new Promise((_, reject) => {
+                timeout = setTimeout(() => { controller.abort(); reject(new Error('relay timeout')); }, 8000);
+            })]);
+            this.relayAvailable = true;
+            return options;
+        } catch (error) {
+            controller.abort();
+            if (error.type === 'auth-required') throw error;
+            // A relay outage must not disable users whose direct connection still works.
+            // Do not log responses, tokens, usernames or passwords.
+            return fallback;
+        } finally { clearTimeout(timeout); }
     }
 
     async initHost() {
+        this.disconnect();
         this.isHost = true;
+        const attempt = this.connectionAttempt;
         this.roomId = sessionStorage.getItem('last_host_room_id') || this.generateShortId();
         sessionStorage.setItem('last_host_room_id', this.roomId);
-
-        // Add unique time suffix to avoid PeerJS "ID taken" from previous sessions
-        const uniqueSuffix = Date.now().toString(36).slice(-5);
-        const peerId = 'nc-' + this.roomId + '-' + uniqueSuffix;
-
-        // Publish peerId to RTDB so joiner can discover it
-        const rtdb = window.AuthManager ? AuthManager.getRtdb() : null;
-        const roomRef = rtdb ? rtdb.ref(`rooms/${this.roomId}`) : null;
-        this.roomRef = roomRef;
-
+        const peerId = 'nc-' + this.roomId + '-' + Date.now().toString(36).slice(-5);
+        const options = await this.getPeerOptions();
+        if (attempt !== this.connectionAttempt) throw NetworkManager.error('cancelled', '連線已取消');
+        const rtdb = window.AuthManager?.getRtdb();
+        if (!rtdb) throw NetworkManager.error('room-register-failed', '房間服務未就緒');
+        const roomRef = this.roomRef = rtdb.ref('rooms/' + this.roomId);
         return new Promise((resolve, reject) => {
-            try {
-                if (this.peer) { this.peer.destroy(); this.peer = null; }
-                this.peer = new Peer(peerId);
-
-                const timeout = setTimeout(() => {
-                    reject(new Error('連線逾時，請重試'));
-                }, 15000);
-
-                this.peer.on('open', (id) => {
-                    clearTimeout(timeout);
-                    console.log('Host peer ready:', id);
-                    // Register in RTDB so joiners can find us
-                    if (roomRef) {
-                        roomRef.set({ peerId: id, ts: Date.now() });
-                        roomRef.onDisconnect().remove();
-                    }
-                    resolve(this.roomId);
+            const peer = this.peer = new Peer(peerId, options);
+            let settled = false;
+            const finish = error => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timeout);
+                this.cancelPending = null;
+                if (error) {
+                    if (this.peer === peer) { this.peer = null; peer.destroy(); }
+                    this.removeRoomEntry(roomRef, peerId);
+                    reject(error);
+                } else resolve(this.roomId);
+            };
+            const timeout = setTimeout(() => finish(NetworkManager.error('timeout', '房間建立逾時')), 20000);
+            this.cancelPending = () => finish(NetworkManager.error('cancelled', '連線已取消'));
+            peer.on('open', async id => {
+                if (settled || this.peer !== peer) return;
+                try {
+                    await roomRef.onDisconnect().remove();
+                    if (settled || this.peer !== peer) return;
+                    await roomRef.set({ peerId: id, ts: Date.now() });
+                    if (settled || this.peer !== peer) { this.removeRoomEntry(roomRef, peerId); return; }
+                    finish();
+                } catch { finish(NetworkManager.error('room-register-failed', '房間登記失敗')); }
+            });
+            peer.on('connection', connection => {
+                if (this.peer !== peer || this.connected || this.conn?.open) { connection.close(); return; }
+                // A failed first handshake must not occupy the host slot forever.
+                const previous = this.conn;
+                this.conn = connection;
+                if (previous) previous.close();
+                const pendingTimeout = setTimeout(() => release(), 20000);
+                const release = () => {
+                    clearTimeout(pendingTimeout);
+                    if (this.conn === connection && !this.connected) { this.conn = null; connection.close(); }
+                };
+                connection.on('error', release);
+                connection.on('close', release);
+                connection.on('open', () => {
+                    clearTimeout(pendingTimeout);
+                    if (this.peer !== peer || this.conn !== connection) { connection.close(); return; }
+                    this.removeRoomEntry(roomRef, peerId);
+                    this.setupConnection();
                 });
-
-                this.peer.on('connection', (c) => {
-                    if (this.conn) { c.close(); return; }
-                    this.conn = c;
-                    this.conn.on('open', () => {
-                        // Clean up signaling entry once connected
-                        if (roomRef) roomRef.remove().catch(() => {});
-                        this.setupConnection();
-                    });
-                });
-
-                this.peer.on('error', (err) => {
-                    clearTimeout(timeout);
-                    console.error('Peer error:', err);
-                    if (this.onError) this.onError(err);
-                    reject(err);
-                });
-            } catch (err) {
-                reject(err);
-            }
+            });
+            peer.on('error', error => { if (this.peer === peer) { finish(error); this.onError?.(error); } });
         });
     }
 
     async joinRoom(roomId) {
+        this.disconnect();
         this.isHost = false;
-        this.roomId = roomId.toUpperCase();
-
-        return new Promise(async (resolve, reject) => {
-            try {
-                if (this.peer) { this.peer.destroy(); this.peer = null; }
-
-                // Look up host's actual PeerID from RTDB (with retries)
-                let peerId = null;
-                const rtdb = window.AuthManager ? AuthManager.getRtdb() : null;
-                if (rtdb) {
-                    for (let i = 0; i < 8; i++) {
-                        const snap = await rtdb.ref(`rooms/${this.roomId}`).once('value');
-                        if (snap.exists()) {
-                            peerId = snap.val().peerId;
-                            break;
-                        }
-                        await new Promise(r => setTimeout(r, 1000));
-                    }
-                }
-                // Fallback to legacy fixed format if RTDB lookup fails
-                if (!peerId) peerId = 'neoncard-' + this.roomId;
-
-                this.peer = new Peer();
-
-                const timeout = setTimeout(() => {
-                    reject({ type: 'timeout', message: '連線逾時' });
-                }, 15000);
-
-                this.peer.on('open', (myId) => {
-                    console.log('Joiner peer ready, connecting to:', peerId);
-                    this.conn = this.peer.connect(peerId, { reliable: true });
-
-                    this.conn.on('open', () => {
-                        clearTimeout(timeout);
-                        this.setupConnection();
-                        resolve(true);
-                    });
-
-                    this.conn.on('error', (err) => {
-                        clearTimeout(timeout);
-                        reject(err);
-                    });
+        const attempt = this.connectionAttempt;
+        this.roomId = String(roomId || '').trim().toUpperCase();
+        if (!/^[A-Z0-9]{4}$/.test(this.roomId)) throw NetworkManager.error('peer-unavailable', '房間代碼不正確');
+        const options = await this.getPeerOptions();
+        const active = () => attempt === this.connectionAttempt;
+        if (!active()) throw NetworkManager.error('cancelled', '連線已取消');
+        const rtdb = window.AuthManager?.getRtdb();
+        if (!rtdb) throw NetworkManager.error('room-register-failed', '房間服務未就緒');
+        let hostPeerId;
+        for (let i = 0; i < 8; i++) {
+            const snapshot = await rtdb.ref('rooms/' + this.roomId).once('value');
+            if (!active()) throw NetworkManager.error('cancelled', '連線已取消');
+            if (snapshot.exists() && typeof snapshot.val()?.peerId === 'string') { hostPeerId = snapshot.val().peerId; break; }
+            if (i < 7) await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+        if (!hostPeerId) throw NetworkManager.error('peer-unavailable', '找不到房主');
+        return new Promise((resolve, reject) => {
+            const peer = this.peer = new Peer(undefined, options);
+            let settled = false;
+            const finish = error => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timeout);
+                this.cancelPending = null;
+                if (error) {
+                    if (this.peer === peer) { this.peer = null; const connection = this.conn; this.conn = null; connection?.close(); peer.destroy(); }
+                    reject(error);
+                } else resolve(true);
+            };
+            const timeout = setTimeout(() => finish(NetworkManager.error(this.relayAvailable ? 'timeout' : 'relay-unavailable', '連線逾時')), 20000);
+            this.cancelPending = () => finish(NetworkManager.error('cancelled', '連線已取消'));
+            peer.on('open', () => {
+                if (settled || this.peer !== peer) return;
+                const connection = this.conn = peer.connect(hostPeerId, { reliable: true });
+                connection.on('open', () => {
+                    if (settled || this.peer !== peer || this.conn !== connection) { connection.close(); return; }
+                    try { this.setupConnection(); finish(); } catch (error) { finish(error); }
                 });
-
-                this.peer.on('error', (err) => {
-                    clearTimeout(timeout);
-                    console.error('Peer error:', err);
-                    if (this.onError) this.onError(err);
-                    reject(err);
-                });
-            } catch (err) {
-                reject(err);
-            }
+                connection.on('error', finish);
+                connection.on('close', () => { if (!this.connected) finish(NetworkManager.error('network', '連線已中斷')); });
+            });
+            peer.on('error', error => { if (this.peer === peer) { finish(error); this.onError?.(error); } });
         });
     }
 
@@ -214,7 +240,12 @@ class NetworkManager {
             }
         });
 
+        const establishedConnection = this.conn;
+        this.conn.on('error', () => {
+            if (this.conn === establishedConnection) establishedConnection.close();
+        });
         this.conn.on('close', () => {
+            if (this.conn !== establishedConnection) return;
             this.connected = false;
             this.conn = null;
             if (this.onDisconnected) this.onDisconnected();
@@ -249,7 +280,7 @@ class NetworkManager {
             window.GameRandom = () => window.GameRNG.next();
             this.conn.send({ type: 'seed', seed: seed });
             setTimeout(() => {
-                if (this.onConnected) this.onConnected();
+                if (this.conn === establishedConnection && this.connected && this.onConnected) this.onConnected();
             }, 500); // Give client time to process seed
         }
     }
@@ -286,19 +317,29 @@ class NetworkManager {
         }
     }
 
+    removeRoomEntry(roomRef, peerId) {
+        if (!roomRef || !peerId) return;
+        // A late cleanup must not delete a freshly reopened room using the same code.
+        roomRef.transaction(current => current?.peerId === peerId ? null : undefined).catch(() => {});
+    }
+
     disconnect() {
-        if (this.isHost && this.roomRef) this.roomRef.remove().catch(() => {});
-        if (this.conn) {
-            this.conn.close();
-        }
-        if (this.peer) {
-            this.peer.destroy();
-        }
-        this.connected = false;
+        this.connectionAttempt++;
+        const cancel = this.cancelPending;
+        this.cancelPending = null;
+        const peer = this.peer;
+        const connection = this.conn;
+        const roomRef = this.isHost ? this.roomRef : null;
+        const peerId = peer?.id;
         this.peer = null;
         this.conn = null;
+        this.roomRef = null;
+        this.connected = false;
+        cancel?.();
+        connection?.close();
+        peer?.destroy();
+        this.removeRoomEntry(roomRef, peerId);
     }
 }
 
-// Global instance for the game to use
 window.NetManager = new NetworkManager();

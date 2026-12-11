@@ -21,5 +21,5 @@ copy _headers www\_headers /Y
 echo.
 echo ==============================================
 echo Sync Complete! Now you can run:
-echo npx cap copy android
+echo npx cap sync android
 echo ==============================================

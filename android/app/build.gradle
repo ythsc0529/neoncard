@@ -14,8 +14,8 @@ android {
         applicationId "app.netlify.uptocard.twa"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 302
-        versionName "2.8.23"
+        versionCode 304
+        versionName "2.8.25"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -68,6 +68,33 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// A clean checkout needs `cap sync`, not only `cap copy`, to register native plugins.
+def verifyCapacitorPluginRegistry = tasks.register('verifyCapacitorPluginRegistry') {
+    doLast {
+        def registryFile = file('src/main/assets/capacitor.plugins.json')
+        def syncHint = 'Run npx cap sync android from the project root before building.'
+        if (!registryFile.isFile()) {
+            throw new GradleException('Missing capacitor.plugins.json. ' + syncHint)
+        }
+        def registry
+        try {
+            registry = new groovy.json.JsonSlurper().parse(registryFile)
+        } catch (Exception ex) {
+            throw new GradleException('Invalid capacitor.plugins.json. ' + syncHint, ex)
+        }
+        if (!(registry instanceof List) || !registry.any {
+            it instanceof Map &&
+                it.pkg == '@capacitor-firebase/authentication' &&
+                it.classpath == 'io.capawesome.capacitorjs.plugins.firebase.authentication.FirebaseAuthenticationPlugin'
+        }) {
+            throw new GradleException('FirebaseAuthentication is missing from capacitor.plugins.json. ' + syncHint)
+        }
+    }
+}
+tasks.named('preBuild').configure {
+    dependsOn verifyCapacitorPluginRegistry
+}
 
 try {
     def servicesJSON = file('google-services.json')

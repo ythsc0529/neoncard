@@ -853,7 +853,7 @@
     <script src="js/core/rng.js"></script>
     <script src="js/core/rankedSystem.js"></script>
     <script src="js/core/titleManager.js"></script>
-    <script src="js/core/networkManager.js"></script>
+    <script src="js/core/networkManager.js?v=turn1"></script>
     <script src="js/data/story.js?v=balance20261208"></script>
     <script src="js/data/characters_part1.js?v=balance20261208"></script>
     <script src="js/data/characters_part2.js?v=balance20261208"></script>
@@ -1711,7 +1711,7 @@
                             loadLobbyFriends(roomId);
                         }
                     } catch (err) {
-                        alert('無法建立連線: ' + err);
+                        alert('無法建立連線: ' + NetManager.getErrorMessage(err));
                         location.href = 'index.html';
                     }
                 } else if (role === 'join') {
@@ -1731,21 +1731,23 @@
                     document.getElementById('networkWaitingOverlay').classList.add('active');
 
                     let attempts = 0;
-                    const maxAttempts = 10;
+                    const maxAttempts = 3;
                     const tryJoin = async () => {
+                        if (window.leavingLobby) return;
                         try {
                             await NetManager.joinRoom(roomId);
                         } catch (err) {
+                            if (window.leavingLobby || err?.type === 'cancelled') return;
                             attempts++;
-                            console.log("Join failed, retry:", err);
-                            if (attempts < maxAttempts && (!err.type || err.type === 'peer-unavailable' || err.type === 'network' || err.type === 'server-error')) {
+                            console.log('Join failed:', err?.type || 'network');
+                            if (attempts < maxAttempts && NetManager.isRetryableError(err)) {
                                 document.getElementById('networkWaitingText').textContent = `嘗試加入房間 [${roomId}]... (重試 ${attempts}/${maxAttempts})`;
                                 setTimeout(() => {
                                     NetManager.disconnect();
                                     tryJoin();
                                 }, 1500);
                             } else {
-                                alert('無法連線至房間: ' + err);
+                                alert('無法連線至房間: ' + NetManager.getErrorMessage(err));
                                 location.href = 'index.html';
                             }
                         }

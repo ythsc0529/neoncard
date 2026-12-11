@@ -1,4 +1,8 @@
 node_modules/
+.netlify/
+.env
+.env.*
+!.env.example
 artifacts/
 android/build/
 android/.gradle/
