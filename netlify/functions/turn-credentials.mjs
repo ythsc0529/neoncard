@@ -20,12 +20,23 @@ export function firebaseVerifier(fetcher = fetch, clock = Date.now) {
             !Number.isFinite(claims.exp) || claims.exp <= now ||
             !Number.isFinite(claims.iat) || claims.iat > now ||
             !Number.isFinite(claims.auth_time) || claims.auth_time > now) throw new Error('invalid token');
-        if (!certificates || clock() >= refreshAt) {
-            const response = await fetcher(CERT_URL, { signal: AbortSignal.timeout(5000) });
-            if (!response.ok) throw Object.assign(new Error('verification unavailable'), { code: 'verification-unavailable' });
-            certificates = await response.json();
-            const maxAge = Number(/max-age=(\d+)/.exec(response.headers.get('cache-control') || '')?.[1] || 300);
-            refreshAt = clock() + Math.min(maxAge, 3600) * 1000;
+        if (!certificates || clock() >= refreshAt || !Object.hasOwn(certificates, header.kid)) {
+            try {
+                const response = await fetcher(CERT_URL, { signal: AbortSignal.timeout(5000) });
+                if (!response.ok) throw new Error('certificate service unavailable');
+                const next = await response.json();
+                if (!next || typeof next !== 'object' || Array.isArray(next) || !Object.keys(next).length ||
+                    Object.values(next).some(value => typeof value !== 'string' || !/^-----BEGIN (CERTIFICATE|PUBLIC KEY)-----/.test(value))) {
+                    throw new Error('invalid certificate response');
+                }
+                const maxAge = Number(/max-age=(\d+)/.exec(response.headers.get('cache-control') || '')?.[1] || 300);
+                certificates = next;
+                refreshAt = clock() + Math.min(maxAge, 3600) * 1000;
+            } catch {
+                // Transport/JSON failures belong to the verification service, not
+                // the player's login. Never include tokens or response bodies.
+                throw Object.assign(new Error('verification unavailable'), { code: 'verification-unavailable' });
+            }
         }
         const certificate = Object.hasOwn(certificates, header.kid) && certificates[header.kid];
         if (!certificate || !verify('RSA-SHA256', Buffer.from(`${parts[0]}.${parts[1]}`), certificate,

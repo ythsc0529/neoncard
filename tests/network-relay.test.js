@@ -7,10 +7,16 @@ const source = fs.readFileSync('js/core/networkManager.js', 'utf8');
 const relay = { urls: ['turn:free.expressturn.com:3478?transport=udp', 'turn:free.expressturn.com:3478?transport=tcp'], username: 'fixture-user', credential: 'fixture-password' };
 const flush = () => new Promise(setImmediate);
 
-function fixture({ responseStatus = 200, publishError = false } = {}) {
-    const peers = [], timers = new Map(), requests = [], writes = [];
+function fixture({ responseStatus = 200, publishError = false, authPending = false } = {}) {
+    const peers = [], timers = new Map(), requests = [], writes = [], tokenCalls = [];
     let nextTimer = 0, connected = 0;
-    let user = { uid: 'fixture-uid', getIdToken: async () => 'fixture-token' };
+    let user = { uid: 'fixture-uid', getIdToken: async forceRefresh => {
+        tokenCalls.push(forceRefresh);
+        return forceRefresh ? 'fresh-fixture-token' : 'fixture-token';
+    } };
+    const restoredUser = user;
+    let authCallback, authError, unsubscribed = 0;
+    if (authPending) user = null;
     const room = { once: async () => ({ exists: () => true, val: () => ({ peerId: 'fixture-host' }) }),
         transaction: async update => update(writes.at(-1) || null),
         onDisconnect: () => ({ remove: async () => {} }), remove: async () => {},
@@ -24,13 +30,21 @@ function fixture({ responseStatus = 200, publishError = false } = {}) {
         setTimeout(fn, ms) { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; },
         clearTimeout(id) { timers.delete(id); },
         sessionStorage: { getItem: () => 'ABCD', setItem() {} },
-        fetch: async (url, options) => { requests.push({ url, options }); return { ok: responseStatus === 200, status: responseStatus, json: async () => ({ iceServers: [relay] }) }; },
-        Peer, AuthManager: { getCurrentUser: () => user, getRtdb: () => ({ ref: () => room }) } });
+        fetch: async (url, options) => {
+            const status = Array.isArray(responseStatus) ? responseStatus[Math.min(requests.length, responseStatus.length - 1)] : responseStatus;
+            requests.push({ url, options });
+            return { ok: status === 200, status, json: async () => ({ iceServers: [relay] }) };
+        },
+        Peer, AuthManager: { getCurrentUser: () => user, getRtdb: () => ({ ref: () => room }),
+            onAuthChanged(callback, onError) { authCallback = callback; authError = onError; return () => { unsubscribed++; }; } } });
     context.window.AuthManager = context.AuthManager;
     vm.runInContext(source, context);
     const manager = context.window.NetManager;
     manager.setupConnection = () => { manager.connected = true; connected++; };
-    return { manager, peers, timers, requests, writes, room, setUser: value => user = value,
+    return { manager, peers, timers, requests, writes, tokenCalls, room, setUser: value => user = value,
+        restoreAuth(value = restoredUser) { user = value; authCallback?.(value); },
+        failAuth() { authError?.(new Error('fixture restore error')); },
+        get unsubscribed() { return unsubscribed; },
         get connected() { return connected; },
         expire(ms) { const item = [...timers.entries()].find(([, value]) => value.ms === ms); assert.ok(item, `timer ${ms}`); timers.delete(item[0]); item[1].fn(); } };
 }
@@ -57,6 +71,47 @@ test('房主和加入方皆取得免費 TURN，憑證請求使用 Firebase token
     }
 });
 
+test('換頁後 Firebase 尚在還原登入時，創房與加入會等待帳號就緒', async () => {
+    for (const role of ['host', 'join']) {
+        const f = fixture({ authPending: true });
+        const pending = role === 'host' ? f.manager.initHost() : f.manager.joinRoom('ABCD');
+        // Register rejection immediately so a regression reports an assertion.
+        const result = pending.then(value => ({ value }), error => ({ error }));
+        await flush();
+        assert.equal(f.requests.length, 0);
+        assert.equal(f.peers.length, 0);
+        f.restoreAuth();
+        await flush();
+        assert.equal(f.requests.length, 1);
+        assert.equal(f.peers.length, 1);
+        assert.equal(f.unsubscribed, 1);
+        f.peers[0].emit('open', 'fixture-host');
+        if (role === 'join') f.peers[0].channel.emit('open');
+        assert.equal((await result).error, undefined);
+        f.manager.disconnect();
+    }
+});
+
+test('Firebase 確認未登入才要求登入，還原逾時或失敗提供重試', async () => {
+    const signedOut = fixture({ authPending: true });
+    const missing = assert.rejects(signedOut.manager.getPeerOptions(), error => error.type === 'auth-required');
+    await flush();
+    signedOut.restoreAuth(null);
+    await missing;
+    assert.equal(signedOut.requests.length, 0);
+    assert.equal(signedOut.unsubscribed, 1);
+    for (const mode of ['timeout', 'error']) {
+        const f = fixture({ authPending: true });
+        const failed = assert.rejects(f.manager.getPeerOptions(), error => error.type === 'auth-unavailable');
+        await flush();
+        if (mode === 'timeout') f.expire(15000); else f.failAuth();
+        await failed;
+        assert.equal(f.unsubscribed, 1);
+        assert.equal(f.requests.length, 0);
+        assert.equal(f.manager.isRetryableError({ type: 'auth-unavailable' }), true);
+    }
+});
+
 test('中繼暫時不可用時仍保留直接連線，逾時明確顯示中繼不可用', async () => {
     const f = fixture({ responseStatus: 503 });
     const pending = f.manager.joinRoom('ABCD');
@@ -72,7 +127,65 @@ test('登入失效不發起 PeerJS 連線，也不向玩家顯示原始物件', 
     const f = fixture({ responseStatus: 401 });
     await assert.rejects(f.manager.joinRoom('ABCD'), error => error.type === 'auth-required');
     assert.equal(f.peers.length, 0);
+    assert.deepEqual(f.tokenCalls, [false, true]);
+    assert.equal(f.requests.length, 2);
     assert.doesNotMatch(f.manager.getErrorMessage({}), /object Object/);
+});
+
+test('創房與加入遇到舊憑證 401 時刷新一次，成功後才啟動 PeerJS', async () => {
+    for (const role of ['host', 'join']) {
+        const f = fixture({ responseStatus: [401, 200] });
+        const pending = role === 'host' ? f.manager.initHost() : f.manager.joinRoom('ABCD');
+        await flush();
+        assert.deepEqual(f.tokenCalls, [false, true]);
+        assert.deepEqual(f.requests.map(r => r.options.headers.Authorization), ['Bearer fixture-token', 'Bearer fresh-fixture-token']);
+        assert.equal(f.peers.length, 1);
+        assert.equal(f.peers[0].options.config.iceServers[1].credential, relay.credential);
+        f.peers[0].emit('open', 'fixture-host');
+        if (role === 'join') f.peers[0].channel.emit('open');
+        await pending;
+        f.manager.disconnect();
+    }
+});
+
+test('Firebase 明確撤銷登入時不降級直連，暫時網路錯誤仍可直連', async () => {
+    for (const code of ['auth/user-token-expired', 'auth/invalid-user-token', 'auth/user-disabled', 'auth/user-not-found']) {
+        const f = fixture();
+        f.setUser({ uid: 'fixture-uid', getIdToken: async () => { throw Object.assign(new Error('fixture'), { code }); } });
+        await assert.rejects(f.manager.initHost(), error => error.type === 'auth-required');
+        assert.equal(f.requests.length, 0);
+        assert.equal(f.peers.length, 0);
+    }
+    const f = fixture();
+    f.setUser({ uid: 'fixture-uid', getIdToken: async () => { throw Object.assign(new Error('offline'), { code: 'auth/network-request-failed' }); } });
+    assert.equal((await f.manager.getPeerOptions()).config.iceServers.length, 1);
+});
+
+test('等待憑證時換帳號，不發送原帳號請求或留下中繼快取', async () => {
+    const f = fixture();
+    let finishToken;
+    f.setUser({ uid: 'fixture-uid', getIdToken: () => new Promise(resolve => { finishToken = resolve; }) });
+    const pending = f.manager.getPeerOptions();
+    await flush();
+    f.setUser(null);
+    finishToken('old-fixture-token');
+    await assert.rejects(pending, error => error.type === 'auth-required');
+    assert.equal(f.requests.length, 0);
+    assert.equal(f.manager.iceCache, null);
+});
+
+test('中繼請求逾時後晚到的憑證不再送出請求', async () => {
+    const f = fixture();
+    let finishToken;
+    f.setUser({ uid: 'fixture-uid', getIdToken: () => new Promise(resolve => { finishToken = resolve; }) });
+    const pending = f.manager.getPeerOptions();
+    await flush();
+    f.expire(8000);
+    assert.equal((await pending).config.iceServers.length, 1);
+    finishToken('late-fixture-token');
+    await flush();
+    assert.equal(f.requests.length, 0);
+    assert.equal(f.manager.iceCache, null);
 });
 
 test('連線逾時會清理舊 peer，晚到的 open 不能啟動遊戲', async () => {

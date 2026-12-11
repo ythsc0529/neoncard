@@ -5,6 +5,18 @@ const load = () => import('../netlify/functions/turn-credentials.mjs');
 const env = key => ({ EXPRESSTURN_USERNAME: 'fixture-user', EXPRESSTURN_PASSWORD: 'fixture-password' })[key];
 const request = (origin = 'https://neoncard.local', token = 'fixture.token') => new Request('https://example.test/.netlify/functions/turn-credentials', { method: 'POST', headers: { Origin: origin, Authorization: `Bearer ${token}` } });
 
+function signedFixture() {
+    const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const publicKey = pair.publicKey.export({ type: 'spki', format: 'pem' });
+    const now = 1800000000000, seconds = now / 1000;
+    const claims = { sub: 'fixture-uid', aud: 'neoncard-c4e2c', iss: 'https://securetoken.google.com/neoncard-c4e2c', iat: seconds - 60, auth_time: seconds - 60, exp: seconds + 600 };
+    const token = (kid = 'fixture') => {
+        const body = [Buffer.from(JSON.stringify({ alg: 'RS256', kid })).toString('base64url'), Buffer.from(JSON.stringify(claims)).toString('base64url')].join('.');
+        return `${body}.${sign('RSA-SHA256', Buffer.from(body), pair.privateKey).toString('base64url')}`;
+    };
+    return { now, publicKey, token };
+}
+
 test('已登入的網頁、Android 及桌面可取得免費中繼，回應不可快取', async () => {
     const { createTurnHandler } = await load();
     const handler = createTurnHandler({ env, verifyToken: async token => { assert.equal(token, 'fixture.token'); return 'fixture-uid'; } });
@@ -67,4 +79,36 @@ test('驗證公鑰服務暫時失效不誤報玩家登入失效，也不回傳�
     const response = await handler(request());
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), { error: 'relay-unavailable' });
+});
+
+test('真正公鑰查詢斷線、逾時或回應損壞回傳 503，不誤報登入過期', async () => {
+    const { createTurnHandler, firebaseVerifier } = await load();
+    const f = signedFixture();
+    for (const fetcher of [
+        async () => { throw new TypeError('fixture network failure'); },
+        async () => { throw new DOMException('fixture timeout', 'TimeoutError'); },
+        async () => new Response('not json'),
+        async () => Response.json(null),
+        async () => Response.json({ fixture: false })
+    ]) {
+        const handler = createTurnHandler({ env, verifyToken: firebaseVerifier(fetcher, () => f.now) });
+        const response = await handler(request('https://neoncard.local', f.token()));
+        assert.equal(response.status, 503);
+        assert.deepEqual(await response.json(), { error: 'relay-unavailable' });
+    }
+});
+
+test('Firebase 換簽署公鑰時更新快取，驗證有效新憑證且拒絕未知簽署者', async () => {
+    const { firebaseVerifier } = await load();
+    const f = signedFixture();
+    let fetches = 0;
+    const verifier = firebaseVerifier(async () => {
+        fetches++;
+        return Response.json(fetches === 1 ? { fixture: f.publicKey } : { fixture: f.publicKey, rotated: f.publicKey },
+            { headers: { 'cache-control': 'max-age=3600' } });
+    }, () => f.now);
+    assert.equal(await verifier(f.token()), 'fixture-uid');
+    assert.equal(await verifier(f.token('rotated')), 'fixture-uid');
+    assert.equal(fetches, 2);
+    await assert.rejects(verifier(f.token('unknown')));
 });

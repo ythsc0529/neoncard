@@ -40,6 +40,7 @@ class NetworkManager {
             timeout: '連線逾時，請確認雙方網路後重新加入。',
             'relay-unavailable': '連線逾時，中繼服務暫時無法使用，請稍後再試。',
             'auth-required': '登入已過期，請返回大廳重新登入。',
+            'auth-unavailable': '登入狀態暫時無法載入，請稍後重試。',
             'peer-unavailable': '找不到房主，請確認房主仍在大廳及房間代碼正確。',
             'room-register-failed': '房間登記失敗，請稍後重新建立。',
             'permission-denied': '無法存取房間，請重新登入後再試。',
@@ -50,12 +51,37 @@ class NetworkManager {
 
     isRetryableError(error) {
         return ['timeout', 'peer-unavailable', 'network', 'server-error', 'socket-error',
-            'socket-closed', 'webrtc', 'relay-unavailable'].includes(error?.type);
+            'socket-closed', 'webrtc', 'relay-unavailable', 'auth-unavailable'].includes(error?.type);
+    }
+
+    async getAuthenticatedUser() {
+        const auth = window.AuthManager;
+        const current = auth?.getCurrentUser();
+        if (current) return current;
+        if (!auth?.onAuthChanged) return null;
+        // A new WebView page restores Firebase persistence asynchronously. A null
+        // currentUser before its first auth event does not mean the login expired.
+        return new Promise((resolve, reject) => {
+            let unsubscribe, settled = false;
+            const finish = (user, error) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timeout);
+                unsubscribe?.();
+                if (error) reject(error); else resolve(user);
+            };
+            const unavailable = () => finish(null, NetworkManager.error('auth-unavailable', '登入狀態載入失敗'));
+            const timeout = setTimeout(unavailable, 15000);
+            try {
+                unsubscribe = auth.onAuthChanged(user => finish(user), unavailable);
+                if (settled) unsubscribe?.();
+            } catch { unavailable(); }
+        });
     }
 
     async getPeerOptions() {
         const fallback = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }], sdpSemantics: 'unified-plan' } };
-        const user = window.AuthManager?.getCurrentUser();
+        const user = await this.getAuthenticatedUser();
         if (!user?.getIdToken) throw NetworkManager.error('auth-required', '請先登入');
         if (this.iceCache?.uid === user.uid && this.iceCache.until > Date.now()) {
             this.relayAvailable = true;
@@ -67,12 +93,33 @@ class NetworkManager {
         let timeout;
         try {
             const request = (async () => {
-                const token = await user.getIdToken();
-                if (controller.signal.aborted) throw new Error('relay timeout');
-                const response = await fetch('https://uptocard.netlify.app/.netlify/functions/turn-credentials', {
-                    method: 'POST', cache: 'no-store', credentials: 'omit', signal: controller.signal,
-                    headers: { Authorization: 'Bearer ' + token }
-                });
+                const checkSession = () => {
+                    if (controller.signal.aborted) throw new Error('relay timeout');
+                    if (window.AuthManager.getCurrentUser()?.uid !== user.uid) {
+                        throw NetworkManager.error('auth-required', '帳號已變更');
+                    }
+                };
+                const fetchCredentials = async forceRefresh => {
+                    checkSession();
+                    let token;
+                    try { token = await user.getIdToken(forceRefresh); }
+                    catch (error) {
+                        if (['auth/user-token-expired', 'auth/invalid-user-token', 'auth/user-disabled',
+                            'auth/user-not-found'].includes(error.code)) {
+                            throw NetworkManager.error('auth-required', '請重新登入');
+                        }
+                        throw error;
+                    }
+                    checkSession();
+                    return fetch('https://uptocard.netlify.app/.netlify/functions/turn-credentials', {
+                        method: 'POST', cache: 'no-store', credentials: 'omit', signal: controller.signal,
+                        headers: { Authorization: 'Bearer ' + token }
+                    });
+                };
+                let response = await fetchCredentials(false);
+                // A cached ID token can be rejected while Firebase still has a valid
+                // refresh session. Refresh once within the original timeout budget.
+                if (response.status === 401) response = await fetchCredentials(true);
                 if (response.status === 401) throw NetworkManager.error('auth-required', '請重新登入');
                 if (!response.ok) throw new Error('relay unavailable');
                 const data = await response.json();
