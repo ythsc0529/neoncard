@@ -29,3 +29,4 @@ desktop-releases/
 *.jks
 *.keystore
 keystore.properties
+netlify/generated/

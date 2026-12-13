@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..'),context=vm.createContext({});
+for(const name of ['characters_part1','characters_part2','characters_part3','characters_part4','characters_part5','characters_part6','characters'])vm.runInContext(fs.readFileSync(path.join(root,'js/data',name+'.js'),'utf8'),context);
+const data=JSON.parse(vm.runInContext('JSON.stringify({characters:ALL_CHARACTERS,aliases:CHARACTER_NAME_ALIASES})',context));
+const shop=fs.readFileSync(path.join(root,'js/ui/shop.js'),'utf8'),poolContext=vm.createContext({allCharacters:data.characters});
+vm.runInContext(shop.slice(shop.indexOf('const STAR_POOL_CHARS'),shop.indexOf('// GACHA_POOLS is now'))+shop.slice(shop.indexOf('function getPoolContents('),shop.indexOf('function renderPoolContents(')),poolContext);
+data.pools=JSON.parse(vm.runInContext('JSON.stringify(Object.fromEntries(["general","science","star","titles","evo"].map(id=>[id,getPoolContents(id)])))',poolContext));
+const out=path.join(root,'netlify/generated');fs.mkdirSync(out,{recursive:true});
+fs.writeFileSync(path.join(out,'casino-data.mjs'),'// Generated from the existing character data and shop candidate function.\nexport default '+JSON.stringify(data)+';\n');
+console.log('Prepared casino backend data: '+data.characters.length+' existing characters');
