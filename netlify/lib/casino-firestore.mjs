@@ -41,14 +41,27 @@ export function createFirestore({env=key=>Netlify.env.get(key),fetcher=fetch,clo
   }
   async function transaction(work){
     for(let attempt=0;attempt<5;attempt++){
-      const started=await rpc(':beginTransaction',{options:{readWrite:{}}}),writes=[];
+      let transactionId;const writes=[];
       const tx={
-        async getAll(paths){return Promise.all(paths.map(async path=>{const result=await rpc('/'+path.split('/').map(encodeURIComponent).join('/')+'?transaction='+encodeURIComponent(started.transaction),undefined,'GET');return result?decode({mapValue:{fields:result.fields||{}}}):null;}));},
+        async getAll(paths){
+          const documents=paths.map(path=>ROOT+'/'+path);
+          // Start and read in one RPC. Keep Firestore's transaction and atomic commit semantics.
+          const rows=await rpc(':batchGet',{documents,...(transactionId?{transaction:transactionId}:{newTransaction:{readWrite:{}}})});
+          if(!Array.isArray(rows))throw Error('Invalid transaction response');
+          const found=new Map();
+          for(const row of rows){
+            if(row.transaction){if(transactionId&&transactionId!==row.transaction)throw Error('Invalid transaction response');transactionId=row.transaction;}
+            const name=row.found?.name||row.missing;
+            if(name){if(!documents.includes(name)||found.has(name))throw Error('Invalid transaction response');found.set(name,row.found?decode({mapValue:{fields:row.found.fields||{}}}):null);}
+          }
+          if(!transactionId||documents.some(name=>!found.has(name)))throw Error('Incomplete transaction response');
+          return documents.map(name=>found.get(name));
+        },
         set(path,data){writes.push({update:{name:ROOT+'/'+path,fields:encode(data).mapValue.fields}});},
         update(path,data,fieldPaths){writes.push({update:{name:ROOT+'/'+path,fields:encode(data).mapValue.fields},updateMask:{fieldPaths},currentDocument:{exists:true}});}
       };
-      try {const result=await work(tx);await rpc(':commit',{transaction:started.transaction,writes});return result;}
-      catch(error){await rpc(':rollback',{transaction:started.transaction}).catch(()=>{});if(error.code!=='ABORTED'||attempt===4)throw error;await new Promise(resolve=>setTimeout(resolve,100*(attempt+1)));}
+      try {const result=await work(tx);if(!transactionId)throw Error('Transaction read required');await rpc(':commit',{transaction:transactionId,writes});return result;}
+      catch(error){if(transactionId)await rpc(':rollback',{transaction:transactionId}).catch(()=>{});if(error.code!=='ABORTED'||attempt===4)throw error;await new Promise(resolve=>setTimeout(resolve,100*(attempt+1)));}
     }
   }
   return {transaction};

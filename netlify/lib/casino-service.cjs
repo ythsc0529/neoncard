@@ -1,20 +1,22 @@
 'use strict';
-const {createHash,randomInt}=require('node:crypto');
+const {createHash,randomInt,randomBytes}=require('node:crypto');
 const Mode=require('../../js/core/treasureMode.js');
+const Local=require('../../js/core/casinoLocalSession.js');
 const DAY=86400000;
 // Existing free-gacha day resets at 05:00. Use a server-owned Taipei clock for every platform.
 const dayAt=time=>Math.floor((time+3*3600000)/DAY);
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
 const fail=(message,status,state)=>Object.assign(new Error(message),{status,state});
-function createCasinoService({db,characters,aliases={},clock=Date.now,rng=()=>randomInt(0,2**32)/2**32}){
+function createCasinoService({db,characters,aliases={},clock=Date.now,rng=()=>randomInt(0,2**32)/2**32,seed=()=>randomBytes(16).toString('hex')}){
   function profile(raw,uid){
     if(!raw||!Array.isArray(raw.unlockedCharacters)||!raw.inventory)throw fail('請先完成玩家資料設定。',409);
     return {uid,displayName:raw.displayName||'',inventory:{...raw.inventory,characterSelect:raw.inventory.characterSelect||0},unlockedCharacters:[...new Set(raw.unlockedCharacters.map(name=>aliases[name]||name))],exp:raw.exp||0,level:raw.level||0};
   }
   function state(saved,raw,uid){return {...Mode.newDocument(),...saved,profile:profile(raw,uid),receipts:{}};}
   function view(doc,now){
-    const output=Mode.view(doc),today=dayAt(now),used=doc.lastEntryDay===today?1:0;
+    const output=Local.view(doc),today=dayAt(now),used=doc.lastEntryDay===today?1:0;
     delete output.lastEntryDay;
+    const session=Local.packet(doc);if(session)output.session=session;
     output.daily={limit:1,used,remaining:1-used,resetsAt:(today+1)*DAY-3*3600000,timezone:'Asia/Taipei',resetHour:5};
     return output;
   }
@@ -27,7 +29,7 @@ function createCasinoService({db,characters,aliases={},clock=Date.now,rng=()=>ra
     const refs=paths(uid);
     if(!request||request.fixture||!request.action||typeof request.action!=='object'||Array.isArray(request.action)||typeof request.operation!=='string'||!/^[\w-]{8,100}$/.test(request.operation)||!Number.isSafeInteger(request.revision))throw fail('操作格式無效。',400);
     const fingerprint=createHash('sha256').update(JSON.stringify(canonical(request.action))).digest('hex');
-    const receipt=refs.run+'/receipts/'+request.operation,now=clock(),tape=[];let cursor=0;
+    const receipt=refs.run+'/receipts/'+request.operation,now=clock(),tape=[];let cursor=0,sessionSeed;
     return db.transaction(async tx=>{
       cursor=0;
       const [raw,saved,prior]=await tx.getAll([refs.user,refs.run,receipt]);
@@ -37,7 +39,16 @@ function createCasinoService({db,characters,aliases={},clock=Date.now,rng=()=>ra
       if(request.action.type==='start'&&before.lastEntryDay===dayAt(now))throw fail('今日已進入賭場，台灣時間明日05:00重置。',409,view(before,now));
       const draw=()=>{if(cursor===tape.length)tape.push(rng());return tape[cursor++];};
       let next,result;
-      try {({doc:next,result}=Mode.transition(before,request.action,{characters,rng:draw}));}
+      try {
+        if(request.action.type==='start'&&request.action.local===true)({doc:next,result}=Local.begin(before,sessionSeed||=(seed()),characters));
+        else if(request.action.type==='enableLocal')({doc:next,result}=Local.enable(before,sessionSeed||=(seed())));
+        else if(request.action.type==='settleLocal')({doc:next,result}=Local.replay(before,request.action,characters));
+        else {
+          if(before.localSession?.status==='playing'&&request.action.type!=='redeem')throw Error('請先同步本機牌局，再進行商店操作');
+          ({doc:next,result}=Mode.transition(before,request.action,{characters,rng:draw}));
+          if(request.action.type==='start')delete next.localSession;
+        }
+      }
       catch(error){throw fail(error.message,400,view(before,now));}
       if(request.action.type==='start')next.lastEntryDay=dayAt(now);
       const privateState={...next};delete privateState.profile;delete privateState.receipts;

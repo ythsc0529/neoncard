@@ -30,6 +30,49 @@
         const b=document.createElement('button');b.type='button';b.textContent=text;b.className=className;b.disabled=disabled;b.onclick=fn;return b;
     }
     function showError(message) { $('error').hidden=false;$('error').textContent=message; }
+    function entryStatus(title,copy,label,fn,waiting=false) {
+        $('entryTitle').textContent=title;$('entryDescription').textContent=copy;
+        $('entrySpinner').hidden=!waiting;
+        const enter=$('entryButton');enter.textContent=label;enter.disabled=!fn;enter.onclick=fn||null;
+        if(!$('entryModal').open)$('entryModal').showModal();
+    }
+    function entryReady() {
+        const phase=state.run?.phase,unfinished=phase&&!['bomb','left'].includes(phase);
+        if(unfinished) {
+            entryStatus(phase==='shop'?'戰利品還在商店':'牌局已準備好',phase==='shop'?'你已喊停，可以繼續購物；本趟金錢與道具離場後消失。':'找到尚未完成的挑戰，繼續本趟不會再消耗進場次數。',phase==='shop'?'進入商店':'繼續本趟',()=>{$('entryModal').close();if(state.run.pending)pendingChoice();});
+        } else if(state.daily?.remaining===0) {
+            entryStatus('今日次數已用完','每日可進場1次，台灣時間05:00重置。已購買的永久獎勵仍會保留。','查看永久背包',()=>{$('entryModal').close();backpack();});
+        } else {
+            entryStatus('可以進場！',preview?'隔離試玩已準備好。按下進入後，直接從第一輪選牌開始。':'今日剩餘1次。按下進入才會消耗次數，接著直接從第一輪選牌開始。','進入賭場 →',async()=>{
+                entryStatus('正在入場','正在保存本趟並準備三張牌，請稍候…','正在入場…',null,true);
+                await act({type:'start'});
+                if(state.run?.phase==='picking')$('entryModal').close();
+                else entryStatus('尚未完成入場',pendingRequest?'連線未確認，請重試同一筆入場；不會重複消耗次數。':$('error').textContent,'重試入場',async()=>{
+                    if(pendingRequest){await send(pendingRequest,false);if(state.run?.phase==='picking')$('entryModal').close();}
+                    else await checkEntry();
+                });
+            });
+        }
+    }
+    async function checkEntry() {
+        entryStatus('正在確認進場資格','正在確認登入狀態、今日次數與未完成的牌局，請稍候…','確認中…',null,true);
+        lock(true);
+        try {
+            const response=await requestApi('state'),data=await response.json();
+            if(!response.ok)throw Error(data.error||'賭場載入失敗，請重試。');
+            state=data.state;if(!preview)pendingKey='casino:pending:'+CasinoClient.uid;
+            render();lock(false);
+            const saved=sessionStorage.getItem(pendingKey);
+            if(saved)await send(JSON.parse(saved),false);
+            if(pendingRequest)throw Error('上一筆操作尚未確認，請重試同一筆操作。');
+            if(state.run?.phase==='decision')await act({type:'continue'});
+            if(pendingRequest)throw Error('牌局尚未確認，請重試。');
+            entryReady();
+        } catch(error) {
+            lock(false);$('backpack').disabled=!state;$('leave').disabled=!state;
+            entryStatus('暫時無法確認進場',error.message||'賭場服務暫時無法連線，請重試。','重新確認',checkEntry);
+        }
+    }
     function lock(value) {
         busy=value;
         document.querySelectorAll('button').forEach(b=>{
@@ -49,6 +92,11 @@
         const before=state;
         try {
             pendingRequest=request;sessionStorage.setItem(pendingKey,JSON.stringify(request));
+            if(request.action?.type==='pick') {
+                const card=$('cards').children?.[request.action.index];card?.classList.add('waiting');card?.setAttribute('aria-busy','true');
+                $('outcome').textContent='正在翻開你選的牌…';
+            }
+            if(request.action?.type==='stop')$('outcome').textContent='正在確認本趟戰利品，完成後就會開啟商店…';
             const response=await requestApi('action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
             const data=await response.json();
             if(data.state)state=data.state;
@@ -59,13 +107,14 @@
             if(request.fixture || ['start','continue','use','stop','leave'].includes(request.action?.type)) {
                 document.querySelector('.arena').scrollIntoView({behavior:'smooth',block:'start'});
             }
-            if(animate) await new Promise(resolve=>setTimeout(resolve,request.action?.type==='pick'?1300:650));
+            if(animate && request.action?.type==='pick') await new Promise(resolve=>setTimeout(resolve,700));
             if(animate && !data.replayed && typeof CasinoMotion !== 'undefined') {
                 try {await CasinoMotion.playEvents(CasinoMotion.events(before,state,request.action||{},data.result,ALL_CHARACTERS));}
                 catch {showError('演出未能完成，但本次結果已保存，獎勵不會重新抽取。');}
             }
             if(data.result.reward) rewardModal(data.result.reward);
-            if(state.run?.pending) pendingChoice();
+            if(state.run?.pending && !$('entryModal')?.open) pendingChoice();
+            if(request.fixture)entryReady();
             advance=request.action?.type === 'pick' && state.run?.phase === 'decision';
         } catch(error) {
             if(state)render();showError(error.message||'連線失敗');
@@ -164,7 +213,7 @@
         const area=$('actions'),r=state.run;area.replaceChildren();
         const stop=()=>confirmation('到此為止？','確認後才進入商店，之後不能返回挑戰。未完成的藏寶圖獎金將放棄。',()=>act({type:'stop'}));
         const forced=!!(r?.effects.contract||r?.effects.check);
-        if(!r||['bomb','left'].includes(r.phase)) area.append(button(state.daily?.remaining===0?'今日次數已用完':'進入賭場 →',()=>act({type:'start'}),'primary',state.daily?.remaining===0));
+        if(!r||['bomb','left'].includes(r.phase)) area.append(button(state.daily?.remaining===0?'今日次數已用完':'進入賭場 →',entryReady,'primary',state.daily?.remaining===0));
         else if(r.phase==='decision') {
             area.append(button('正在發下一輪牌…',()=>{},'primary',true));
             area.append(button('到此為止',stop,'stop',forced));
@@ -247,24 +296,12 @@
         $('bagRows').append(button('查看已擁有角色',()=>showRoster({title:preview?'測試角色庫':'已擁有角色',characters:ALL_CHARACTERS.filter(card=>state.profile.unlockedCharacters.includes(card.name))})));
     }
     $('closeModal').onclick=()=>$('modal').close();$('backpack').onclick=backpack;$('target').onchange=renderTarget;
+    $('entryModal').addEventListener('cancel',event=>event.preventDefault());
     $('leave').onclick=()=>confirmation('離開本趟？',`尚有 ${fmt(state.run?.money||0)} 尋寶金與所有臨時道具會消失。已成功購買的永久獎勵會保留。`,()=>act({type:'leave'}));
     if(preview&&$('loadFixture'))$('loadFixture').onclick=()=>confirmation('切換隔離情境？','這會重置本機測試背包與本趟進度，不影響真實玩家資料。',()=>send({fixture:$('fixture').value}));
     D.products.forEach(product=>{const option=document.createElement('option');option.value=product.id;option.textContent=product.name;$('target').append(option);});
     $('priceList').innerHTML=D.products.map(product=>`<div class="price-row"><span>${product.name}</span><b>${fmt(product.price)}</b></div>`).join('');
     $('itemRules').innerHTML=D.items.map(item=>`<div class="rule-item"><b>${item.name}・${item.weight}%・${{active:'主動',shop:'商店',passive:'被動'}[item.kind]}</b>${item.desc}</div>`).join('')+'<p>以上百分比為已取得道具牌後的種類機率。透視鏡取得後，本趟其2%轉給雙倍錢袋（24%）。鍊金骰按其餘相對權重抽取。</p>';
     $('amountTable').innerHTML='<table><tr><th>回合</th><th>小70%</th><th>中25%</th><th>大5%</th></tr>'+D.amounts.map((row,index)=>`<tr><td>${index===14?'15+':index+1}</td>${row.map(amount=>`<td>${fmt(amount)}</td>`).join('')}</tr>`).join('')+'</table>';
-    (async()=>{
-        lock(true);
-        try {
-            const response=await requestApi('state'),data=await response.json();
-            if(!response.ok)throw Error(data.error||'賭場載入失敗，請重新載入。');
-            state=data.state;
-            if(!preview)pendingKey='casino:pending:'+CasinoClient.uid;
-            render();lock(false);
-            const saved=sessionStorage.getItem(pendingKey);
-            if(saved)await send(JSON.parse(saved),false);
-            else if(state.run?.pending)pendingChoice();
-            else if(state.run?.phase==='decision')await act({type:'continue'});
-        } catch(error) {showError(preview?'隔離試玩服務目前無法連線，請重新載入。':error.message||'賭場服務暫時無法連線，請重新載入。');$('error').append(button('重新載入',()=>location.reload()));if(!state){$('backpack').disabled=true;$('leave').disabled=true;}}
-    })();
+    checkEntry();
 })();

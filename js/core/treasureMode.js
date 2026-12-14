@@ -1,6 +1,9 @@
 /* Deterministic domain model. The local adapter owns RNG, persistence and transactions. */
+(function(root,factory){
+    if(typeof module==='object'&&module.exports)module.exports=factory(require('../data/treasureData.js'));
+    else root.TreasureMode=factory(root.TreasureData);
+})(typeof globalThis!=='undefined'?globalThis:this,function(Data){
 'use strict';
-const Data = require('../data/treasureData.js');
 const clone = value => structuredClone(value);
 const ensure = (condition, message) => { if (!condition) throw new Error(message); };
 const money = value => { ensure(Number.isSafeInteger(value) && value >= 0, '金額超出整數精度'); return value; };
@@ -210,4 +213,5 @@ function view(doc) {
     }
     return output;
 }
-module.exports = {newDocument,transition,view,weighted,drawItem,createRound,grantCharacter,pool,price,Data};
+return {newDocument,transition,view,weighted,drawItem,createRound,grantCharacter,pool,price,Data};
+});

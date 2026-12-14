@@ -105,7 +105,7 @@ test('Firestore commit retries aborted work but does not hide an ambiguous faile
   const env=key=>key.endsWith('EMAIL')?'isolated@example.invalid':privateKey.export({format:'der',type:'pkcs8'}).toString('base64');
   const fetcher=async(url,opts)=>{
     if(url.includes('oauth2'))return Response.json({access_token:'isolated-access',expires_in:3600});
-    if(url.endsWith(':beginTransaction')){begins++;return Response.json({transaction:'isolated-'+begins});}
+    if(url.endsWith(':batchGet')){begins++;const body=JSON.parse(opts.body);assert.deepEqual(body.newTransaction,{readWrite:{}});return Response.json([{transaction:'isolated-'+begins},{found:{name:body.documents[0],fields:{revision:{integerValue:'1'}}}}]);}
     if(url.endsWith(':rollback'))return Response.json({});
     if(url.endsWith(':commit')){commits++;const body=JSON.parse(opts.body);assert.equal(body.writes.length,1);return commits===1?Response.json({error:{status:'ABORTED'}},{status:409}):Response.json({commitTime:'isolated'});}
     return Response.json({fields:{revision:{integerValue:'1'}}});
@@ -120,4 +120,16 @@ test('production page contains no fixture controls, and account transport refres
   const context=vm.createContext({window:{},location:{protocol:'https:',hostname:'uptocard.netlify.app',origin:'https://uptocard.netlify.app'},AuthManager:{init(){},onAuthChanged:fn=>fn(identity),getCurrentUser:()=>identity},setTimeout,clearTimeout,fetch:async(url,opts)=>{seen.push({url,opts});return {status:seen.length===1?401:200};}});
   vm.runInContext(source,context);await context.window.CasinoClient.request('action',{method:'POST',body:'same-operation'});
   assert.deepEqual(tokens,[false,true]);assert.equal(seen[0].opts.body,seen[1].opts.body);assert.match(seen[0].url,/\.netlify\/functions\/casino\?endpoint=action/);
+});
+test('Firestore starts and reads in one batch RPC, preserving requested order and committing atomically',async()=>{
+  const {createFirestore}=await moduleAt('netlify/lib/casino-firestore.mjs');const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});const calls=[];
+  const env=key=>key.endsWith('EMAIL')?'isolated@example.invalid':privateKey.export({format:'der',type:'pkcs8'}).toString('base64');
+  const fetcher=async(url,opts)=>{
+    if(url.includes('oauth2'))return Response.json({access_token:'test-access',expires_in:3600});
+    calls.push(url.split(':').at(-1));const body=JSON.parse(opts.body);
+    if(url.endsWith(':batchGet'))return Response.json([{transaction:'test-transaction'},{missing:body.documents[2]},{found:{name:body.documents[1],fields:{revision:{integerValue:'2'}}}},{found:{name:body.documents[0],fields:{revision:{integerValue:'1'}}}}]);
+    assert.equal(body.transaction,'test-transaction');return Response.json({});
+  };
+  await createFirestore({env,fetcher}).transaction(async tx=>{assert.deepEqual(await tx.getAll(['users/test','casinoRuns/test','casinoRuns/test/receipts/once']),[{revision:1},{revision:2},null]);tx.set('casinoRuns/test',{revision:3});});
+  assert.deepEqual(calls,['batchGet','commit']);
 });
