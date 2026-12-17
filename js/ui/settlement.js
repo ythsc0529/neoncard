@@ -19,6 +19,10 @@ const GameSettlement = (() => {
     let _myVoted = false;
     let _opponentVoted = false;
     let _countdownTimer = null;
+    let _reportSnapshot = null;
+    let _reportPaused = false;
+    let _opponentLeftTimer = null;
+    let _deferredNavigation = null;
 
     // ── 公開 API ──────────────────────────────────────────────────────
 
@@ -28,6 +32,11 @@ const GameSettlement = (() => {
      * @param {object} opts - 選項: { iWon, rankedDescription, rankedNewState, expGained, mvpData, mode }
      */
     function show(winnerName, opts = {}) {
+        _clearTimers();
+        _reportSnapshot = window.PlayerReporting?.snapshot() || null;
+        if (_reportSnapshot) _reportSnapshot = Object.freeze({ ..._reportSnapshot, reporterName: _getMyName(), opponentName: _getOpponentName() });
+        _reportPaused = false;
+        _deferredNavigation = null;
         _currentStep = 0;
         _myVoted = false;
         _opponentVoted = false;
@@ -267,8 +276,8 @@ const GameSettlement = (() => {
         const myMVP = mvp.mine;
         const oppMVP = mvp.opponent;
 
-        const myName = _getMyName();
-        const oppName = _getOpponentName();
+        const myName = _safeText(_getMyName());
+        const oppName = _safeText(_getOpponentName());
 
         const mvpCard = (label, playerName, cardData) => {
             if (!cardData) return `
@@ -303,8 +312,8 @@ const GameSettlement = (() => {
     // ── Step 4: 行動按鈕（依模式）────────────────────────────────────
 
     function _htmlFriendAction() {
-        const myName = _getMyName();
-        const oppName = _getOpponentName();
+        const myName = _safeText(_getMyName());
+        const oppName = _safeText(_getOpponentName());
 
         // 啟動30秒自動退出倒數
         _startAutoExitCountdown(30);
@@ -332,6 +341,7 @@ const GameSettlement = (() => {
                 <div class="stl-action-btns">
                     <button class="btn btn-gold" id="stl-rematch-btn" onclick="GameSettlement._voteRematch()">🔄 再來一局</button>
                     <button class="btn" onclick="GameSettlement._exitToLobby()">🏠 回到大廳</button>
+                    ${_reportButton()}
                 </div>
                 <div id="stl-rematch-status" class="stl-rematch-status"></div>
             </div>`;
@@ -370,6 +380,7 @@ const GameSettlement = (() => {
                 <div class="stl-action-btns">
                     <button class="btn btn-gold" onclick="GameSettlement._rematch()">🔄 再次匹配</button>
                     <button class="btn" onclick="GameSettlement._exitToLobby()">🏠 退出至大廳</button>
+                    ${_reportButton()}
                 </div>
             </div>`;
     }
@@ -381,19 +392,38 @@ const GameSettlement = (() => {
                 <div class="stl-action-btns">
                     <button class="btn btn-gold" onclick="GameSettlement._rematch()">🔄 再次匹配</button>
                     <button class="btn" onclick="GameSettlement._exitToLobby()">🏠 退出至大廳</button>
-                    <button class="btn" disabled title="功能即將開放" style="opacity:0.4;cursor:not-allowed;">🚩 檢舉對手</button>
+                    ${_reportButton()}
                 </div>
             </div>`;
     }
 
     // ── 動作函數 ──────────────────────────────────────────────────────
+    function _reportButton() {
+        return '<button class="btn" onclick="GameSettlement._report()">🚩 檢舉對手</button>';
+    }
+    function _report() {
+        if (_reportPaused) return;
+        _reportPaused = true;
+        window.ReportDialog.open(_reportSnapshot, () => {
+            _reportPaused = false;
+            const navigate = _deferredNavigation; _deferredNavigation = null;
+            navigate?.();
+        });
+    }
+    function deferNavigation(callback) {
+        if (!_reportPaused) return false;
+        _deferredNavigation = callback;
+        return true;
+    }
 
     function _exitToLobby() {
+        if (_reportPaused) return;
         _cleanup();
         location.href = 'index.html';
     }
 
     function _rematch() {
+        if (_reportPaused) return;
         const mode = _context.mode;
         _cleanup();
         if (mode === 'ranked' || mode === 'ranked_bot') {
@@ -436,6 +466,7 @@ const GameSettlement = (() => {
 
         let count = 3;
         _rematchCountdownTimer = setInterval(() => {
+            if (_reportPaused) return;
             if (statusEl) statusEl.textContent = `雙方同意！${count} 秒後重新開始...`;
             count--;
             if (count < 0) {
@@ -446,6 +477,7 @@ const GameSettlement = (() => {
     }
 
     function _doFriendRematch() {
+        if (_reportPaused) return;
         _cleanup();
         window.isRematching = true;
         const role = window.localOnlineRole || localStorage.getItem('onlineRole');
@@ -469,7 +501,12 @@ const GameSettlement = (() => {
         const rematchStatus = document.getElementById('stl-rematch-status');
         if (rematchStatus) rematchStatus.textContent = '對方已離開，將自動退出...';
 
-        setTimeout(() => _exitToLobby(), 3000);
+        let remaining = 3;
+        clearInterval(_opponentLeftTimer);
+        _opponentLeftTimer = setInterval(() => {
+            if (_reportPaused) return;
+            if (--remaining <= 0) { clearInterval(_opponentLeftTimer); _exitToLobby(); }
+        }, 1000);
     }
 
     function _startAutoExitCountdown(secs) {
@@ -477,6 +514,7 @@ const GameSettlement = (() => {
         let remaining = secs;
 
         const tick = setInterval(() => {
+            if (_reportPaused) return;
             remaining--;
             const el = document.getElementById('stl-auto-exit-secs');
             const bar = document.getElementById('stl-auto-exit-progress');
@@ -508,6 +546,9 @@ const GameSettlement = (() => {
     }
 
     // ── 輔助函數 ──────────────────────────────────────────────────────
+    function _safeText(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    }
 
     function _getMyName() {
         if (typeof GameState === 'undefined') return '我方';
@@ -531,10 +572,15 @@ const GameSettlement = (() => {
         return Array.from({ length: 4 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[Math.floor(Math.random() * 36)]).join('');
     }
 
-    function _cleanup() {
+    function _clearTimers() {
         if (_rematchCountdownTimer) clearInterval(_rematchCountdownTimer);
         if (_rematchAutoExitTimer) clearTimeout(_rematchAutoExitTimer);
         if (window._settlementAutoExitTick) clearInterval(window._settlementAutoExitTick);
+        clearInterval(_opponentLeftTimer);
+    }
+    function _cleanup() {
+        _clearTimers();
+        window.PlayerReporting?.clear();
         localStorage.removeItem('fromCompetitiveMode');
         const overlay = document.getElementById('settlementOverlay');
         if (overlay) overlay.classList.remove('active');
@@ -545,8 +591,10 @@ const GameSettlement = (() => {
         show,
         onOpponentRematchVote,
         onOpponentLeft,
+        deferNavigation,
         // 內部函數暴露給 onclick 用
         _nextStep,
+        _report,
         _exitToLobby,
         _rematch,
         _voteRematch,

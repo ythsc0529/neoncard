@@ -416,6 +416,11 @@
     <div class="animation-overlay hidden" id="animationOverlay"></div>
 
     <!-- Network Waiting Overlay -->
+    <aside id="connectionRecoveryBanner" role="status" aria-live="polite" hidden style="position:fixed;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));margin:auto;max-width:640px;box-sizing:border-box;z-index:12050;border:3px solid #171717;box-shadow:5px 5px 0 #171717;background:#fff3c4;color:#171717;padding:16px 18px;">
+        <strong>連線不穩，正在恢復對戰同步…</strong>
+        <p style="margin:8px 0;line-height:1.6;">回合倒數已暫停。請確認網路，恢復後會自動繼續。</p>
+        <button type="button" class="btn" onclick="leaveUnstableMatch()">返回大廳</button>
+    </aside>
     <div class="modal-overlay hidden" id="networkWaitingOverlay" style="z-index: 1000; background: rgba(0, 0, 0, 0.85);">
         <div class="modal glass" style="max-width:520px;padding:0;overflow:hidden;max-height:92vh;display:flex;flex-direction:column;text-align:left;">
             <!-- Header -->
@@ -845,7 +850,10 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-    <script src="js/core/auth.js?v=safari1"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-check-compat.js"></script>
+    <script src="js/data/reportingConfig.js?v=2"></script>
+    <script src="js/core/accountModeration.js?v=3"></script>
+    <script src="js/core/auth.js?v=reporting2"></script>
     <script src="js/data/botProfiles.js"></script>
     <script src="js/core/userProfile.js?v=balance20261208"></script>
     <script src="js/core/friends.js?v=2"></script>
@@ -853,7 +861,7 @@
     <script src="js/core/rng.js"></script>
     <script src="js/core/rankedSystem.js"></script>
     <script src="js/core/titleManager.js"></script>
-    <script src="js/core/networkManager.js?v=turn2"></script>
+    <script src="js/core/networkManager.js?v=reliable1"></script>
     <script src="js/data/story.js?v=balance20261208"></script>
     <script src="js/data/characters_part1.js?v=balance20261208"></script>
     <script src="js/data/characters_part2.js?v=balance20261208"></script>
@@ -869,7 +877,11 @@
     <script src="js/core/battleSystem.js?v=signature29b"></script>
     <script src="js/ui/animations.js?v=manga10"></script>
     <script src="js/ui/soundManager.js"></script>
-    <script src="js/ui/settlement.js?v=2"></script>
+    <link rel="stylesheet" href="css/reporting.css?v=1">
+    <script src="js/data/reportingVersion.js?v=1"></script>
+    <script src="js/core/reporting.js?v=2"></script>
+    <script src="js/ui/reportDialog.js?v=2"></script>
+    <script src="js/ui/settlement.js?v=reports1"></script>
     <script>
         // ── Music & Vibration initialization ──────────
         MusicManager.init();
@@ -1342,6 +1354,9 @@
         }
 
         async function initGame() {
+            if (typeof AuthManager.requirePlayable === 'function') {
+                try { await AuthManager.requirePlayable(); } catch { return; }
+            }
             if (typeof FriendsManager !== 'undefined' && typeof FriendsManager.setInGame === 'function') {
                 FriendsManager.setInGame(true);
             }
@@ -1356,6 +1371,17 @@
             const mode = localStorage.getItem('gameMode') || 'classic';
             const type = localStorage.getItem('gameType') || 'pvp';
             const difficulty = localStorage.getItem('pveDifficulty') || 'normal';
+            PlayerReporting.clear();
+            if (mode === 'online') {
+                PlayerReporting.begin({ mode: localStorage.getItem('fromCompetitiveMode') === 'true'
+                    ? (localStorage.getItem('isRankedMatch') === 'true' ? 'ranked' : 'casual') : 'friend',
+                    reporterName: localStorage.getItem('onlineMyName') || '' });
+            } else if (mode === 'pve' && type === 'pve' && localStorage.getItem('fromCompetitiveMode') === 'true') {
+                const reportBotName = localStorage.getItem('botMatchName') || '';
+                PlayerReporting.begin({ mode: localStorage.getItem('isBotRankedMatch') === 'true' ? 'ranked' : 'casual',
+                    opponentId: reportBotName ? 'NPC_' + reportBotName : 'unknown', opponentName: reportBotName || '對手',
+                    reporterName: localStorage.getItem('onlineMyName') || '' });
+            }
 
             // Set ranked match disconnect penalty flag 
             if (localStorage.getItem('isRankedMatch') === 'true' || localStorage.getItem('isBotRankedMatch') === 'true') {
@@ -1656,7 +1682,17 @@
                     }
                 };
 
-                NetManager.onDisconnected = () => {
+                NetManager.onDeliveryStateChange = state => {
+                    const recovering = state === 'recovering';
+                    document.getElementById('connectionRecoveryBanner').hidden = !recovering || GameState.phase === 'game_over';
+                    if (state === 'closed') { stopTurnTimer(); suspendedTurnTimer = null; return; }
+                    if (recovering && turnTimerInterval) suspendedTurnTimer = { key: turnTimerKey, remaining: Math.max(0, turnEndTime - Date.now()) };
+                    if (recovering) stopTurnTimer();
+                    updateUI();
+                };
+                NetManager.onDisconnected = reason => {
+                    stopTurnTimer(); suspendedTurnTimer = null;
+                    document.getElementById('connectionRecoveryBanner').hidden = true;
                     if (window.leavingLobby) return;
                     if (window.isRematching) return;
                     if (friendRoom && window.friendLobbyActive) {
@@ -1671,7 +1707,7 @@
                         }
                         return;
                     }
-                    alert('連線已中斷。對方已離開。');
+                    alert(reason?.type === 'delivery-timeout' ? reason.message : '連線已中斷，請確認網路後重新連線。');
                     if (localStorage.getItem('isRankedMatch') === 'true') {
                         localStorage.removeItem('inRankedMatchOngoing');
                     }
@@ -2149,20 +2185,28 @@
                     GameSettlement.onOpponentRematchVote();
                 }
             } else if (action.type === 'rematch_vote_confirm') {
+                if (window.GameSettlement?.deferNavigation(() => handleRemoteAction(action))) return;
                 // Host confirmed both parties agreed — join uses new room
                 window.isRematching = true;
                 if (action.newRoomId) {
                     sessionStorage.setItem('isRematching', 'true');
                     localStorage.setItem('roomId', action.newRoomId);
                 }
-                setTimeout(() => window.location.reload(), 200);
+                setTimeout(() => {
+                    const reload = () => window.location.reload();
+                    if (!window.GameSettlement?.deferNavigation(reload)) reload();
+                }, 200);
             } else if (action.type === 'lobby_rematch') {
+                if (window.GameSettlement?.deferNavigation(() => handleRemoteAction(action))) return;
                 // Legacy fallback (keep for backward compat)
                 window.isRematching = true;
                 if (action.newRoomId) {
                     localStorage.setItem('roomId', action.newRoomId);
                 }
-                setTimeout(() => window.location.reload(), 200);
+                setTimeout(() => {
+                    const reload = () => window.location.reload();
+                    if (!window.GameSettlement?.deferNavigation(reload)) reload();
+                }, 200);
             }
         }
 
@@ -2302,6 +2346,7 @@
         let turnTimerInterval = null;
         let turnEndTime = 0;
         let turnTimerKey = null;
+        let suspendedTurnTimer = null;
         let battleRevision = 0;
         let initialBattleSynced = false;
         let awaitingBattleSyncRevision = null;
@@ -2388,6 +2433,15 @@
             awaitingAuthoritativeVictory = false;
         }
 
+        function leaveUnstableMatch() {
+            if (!NetManager.isRecovering) return;
+            window.leavingLobby = true;
+            stopTurnTimer(); suspendedTurnTimer = null;
+            NetManager.disconnect();
+            localStorage.removeItem('inRankedMatchOngoing');
+            location.href = 'index.html';
+        }
+
         function stopTurnTimer() {
             if (turnTimerInterval) {
                 clearInterval(turnTimerInterval);
@@ -2418,7 +2472,7 @@
         }
 
         function startTurnTimer() {
-            if (awaitingBattleSyncRevision !== null || isProcessing || GameState.phase !== 'battle' ||
+            if (NetManager.isRecovering || awaitingBattleSyncRevision !== null || isProcessing || GameState.phase !== 'battle' ||
                 (GameState.mode !== 'online' && !window.isDisguisedBot())) {
                 stopTurnTimer();
                 return;
@@ -2428,7 +2482,9 @@
             stopTurnTimer();
             turnTimerKey = nextTimerKey;
 
-            turnEndTime = Date.now() + 60000;
+            const remaining = suspendedTurnTimer?.key === nextTimerKey ? suspendedTurnTimer.remaining : 60000;
+            suspendedTurnTimer = null;
+            turnEndTime = Date.now() + remaining;
             document.getElementById('turnTimerDisplay').style.display = 'inline';
             
             const localKey = getLocalPlayerKey();
@@ -2436,7 +2492,7 @@
                                 (GameState.currentPlayer === 2 && localKey === 'player2');
 
             // Force visual update instantly
-            document.getElementById('turnTimerSecs').textContent = '60';
+            document.getElementById('turnTimerSecs').textContent = String(Math.ceil(remaining / 1000));
 
             turnTimerInterval = setInterval(() => {
                 const left = Math.ceil((turnEndTime - Date.now()) / 1000);
@@ -2673,7 +2729,7 @@
             }
             
             // Start or refresh turn timer
-            if (awaitingBattleSyncRevision !== null) {
+            if (NetManager.isRecovering || awaitingBattleSyncRevision !== null) {
                 document.querySelectorAll('.action-btn:not(.view-skill-btn)').forEach(btn => { btn.disabled = true; });
             }
             startTurnTimer();
@@ -3016,7 +3072,7 @@
             if (isProcessing || GameState.phase !== 'battle' || GameState.winner !== null) return;
             let sentOnlineAction = false;
             if (!isRemote && GameState.mode === 'online') {
-                if (awaitingBattleSyncRevision !== null || GameState.phase !== 'battle' ||
+                if (NetManager.isRecovering || awaitingBattleSyncRevision !== null || GameState.phase !== 'battle' ||
                     GameState.currentPlayer !== getLocalPlayerNumber()) return;
                 sentOnlineAction = NetManager.sendAction({
                     type: 'do_action',
@@ -3027,7 +3083,7 @@
                     rngSeed: window.GameRNG?.seed ?? null,
                     revision: battleRevision + 1
                 });
-                if (!sentOnlineAction) { NetManager.onDisconnected?.(); return; }
+                if (!sentOnlineAction) { if (NetManager.connected !== false) NetManager.onDisconnected?.(); return; }
             }
             isProcessing = true;
             if (isRemote) window.replayingRemoteBattleAction = true;
@@ -3446,7 +3502,7 @@
                     }
                     let sentOnlineRetreat = false;
                     if (GameState.mode === 'online') {
-                        if (awaitingBattleSyncRevision !== null || GameState.currentPlayer !== getLocalPlayerNumber()) return;
+                        if (NetManager.isRecovering || awaitingBattleSyncRevision !== null || GameState.currentPlayer !== getLocalPlayerNumber()) return;
                         sentOnlineRetreat = NetManager.sendAction({
                             type: 'retreat',
                             skillIdx: idx,
@@ -3455,7 +3511,7 @@
                             rngSeed: window.GameRNG?.seed ?? null,
                             revision: battleRevision + 1
                         });
-                        if (!sentOnlineRetreat) { NetManager.onDisconnected?.(); return; }
+                        if (!sentOnlineRetreat) { if (NetManager.connected !== false) NetManager.onDisconnected?.(); return; }
                     }
 
                     closeRetreatModal();

@@ -19,6 +19,9 @@ class NetworkManager {
         this.onNameReceived = null;
         this.onPlayerInfoReceived = null; // { name, rankDisplay, rankImg, starsHtml, activeTitle }
         this.opponentUid = null;
+        this.delivery = null;
+        this.isRecovering = false;
+        this.onDeliveryStateChange = null;
     }
 
     generateShortId() {
@@ -80,6 +83,7 @@ class NetworkManager {
     }
 
     async getPeerOptions() {
+        if (typeof window.AuthManager?.requirePlayable === 'function') await window.AuthManager.requirePlayable();
         const fallback = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }], sdpSemantics: 'unified-plan' } };
         const user = await this.getAuthenticatedUser();
         if (!user?.getIdToken) throw NetworkManager.error('auth-required', '請先登入');
@@ -258,9 +262,19 @@ class NetworkManager {
     }
 
     setupConnection() {
+        this.stopDelivery();
+        this.opponentUid = null;
         this.connected = true;
+        const establishedConnection = this.conn;
+        const now = Date.now();
+        const session = window.crypto?.randomUUID?.() || now.toString(36) + '-' + Math.random().toString(36).slice(2);
+        this.delivery = { session, peerSession: null, next: 1, received: 0, outbox: new Map(), inbox: new Map(),
+            quiet: 0, lastTick: now, lastHello: now, lastPing: now, timer: null };
+        this.scheduleDeliveryTick(this.delivery, establishedConnection);
 
         this.conn.on('data', (data) => {
+            if (this.conn !== establishedConnection || !data || typeof data !== 'object') return;
+            if (this.receiveDelivery(data)) return;
             if (data.type === 'action' && this.onDataReceived) {
                 this.onDataReceived(data.action);
             } else if (data.type === 'surrender' && this.onDataReceived) {
@@ -275,10 +289,16 @@ class NetworkManager {
             } else if (data.type === 'name' && this.onNameReceived) {
                 this.onNameReceived(data.name);
             } else if (data.type === 'player_info') {
+                this.acceptDeliveryPeer(data.delivery);
                 this.opponentUid = data.uid || null;
+                window.PlayerReporting?.identify(this.opponentUid, data.name);
                 if (this.onNameReceived) this.onNameReceived(data.name);
                 if (this.onPlayerInfoReceived) this.onPlayerInfoReceived(data);
             } else if (data.type === 'seed' && !this.isHost) {
+                if (window.PlayerReporting && /^m_[a-f0-9]{32}$/.test(data.reportMatchId || '')) {
+                    const currentReport = window.PlayerReporting.snapshot();
+                    if (currentReport) window.PlayerReporting.begin({ ...currentReport, matchId: data.reportMatchId });
+                }
                 // Host sends the game seed to client upon connection
                 window.GameRNG = new SeededRNG(data.seed);
                 window.GameRandom = () => window.GameRNG.next();
@@ -287,7 +307,6 @@ class NetworkManager {
             }
         });
 
-        const establishedConnection = this.conn;
         this.conn.on('error', () => {
             if (this.conn === establishedConnection) establishedConnection.close();
         });
@@ -295,6 +314,7 @@ class NetworkManager {
             if (this.conn !== establishedConnection) return;
             this.connected = false;
             this.conn = null;
+            this.stopDelivery();
             if (this.onDisconnected) this.onDisconnected();
         });
 
@@ -310,6 +330,7 @@ class NetworkManager {
 
         this.conn.send({
             type: 'player_info',
+            delivery: { version: 1, session },
             name: myName,
             uid: myUid,
             rankDisplay: myRankedInfo ? myRankedInfo.rankDisplay : '骸1',
@@ -325,7 +346,8 @@ class NetworkManager {
             const seed = Date.now();
             window.GameRNG = new SeededRNG(seed);
             window.GameRandom = () => window.GameRNG.next();
-            this.conn.send({ type: 'seed', seed: seed });
+            const currentReport = window.PlayerReporting?.snapshot();
+            this.conn.send({ type: 'seed', seed: seed, reportMatchId: currentReport?.matchId || null });
             setTimeout(() => {
                 if (this.conn === establishedConnection && this.connected && this.onConnected) this.onConnected();
             }, 500); // Give client time to process seed
@@ -334,18 +356,152 @@ class NetworkManager {
 
     sendAction(action) {
         if (!this.connected || !this.conn?.open) return false;
+        const state = this.delivery;
+        let sequence;
         try {
-            this.conn.send({ type: 'action', action: action });
+            if (state && state.outbox.size >= 128) {
+                if (state.peerSession) { this.failDelivery(); return false; }
+                // An old peer never acknowledges envelopes. Keep compatibility bounded.
+                state.outbox.delete(state.outbox.keys().next().value);
+            }
+            const packet = { type: 'action', action: JSON.parse(JSON.stringify(action)) };
+            if (state) {
+                sequence = state.next++;
+                packet.delivery = { version: 1, session: state.session, sequence };
+                state.outbox.set(sequence, { packet, age: 0, lastSent: Date.now() });
+            }
+            this.conn.send(packet);
             return true;
         } catch (error) {
+            if (sequence) { state.outbox.delete(sequence); state.next--; }
             console.error('Failed to send battle action:', error);
             return false;
         }
     }
 
+    acceptDeliveryPeer(info) {
+        const state = this.delivery;
+        if (!state || info?.version !== 1 || typeof info.session !== 'string' || info.session.length > 100 || !info.session) return false;
+        if (state.peerSession && state.peerSession !== info.session) return false;
+        state.peerSession = info.session;
+        state.quiet = 0;
+        return true;
+    }
+
+    rawDelivery(packet) {
+        try { if (this.connected && this.conn?.open) { this.conn.send(packet); return true; } } catch {}
+        return false;
+    }
+
+    receiveDelivery(data) {
+        const state = this.delivery;
+        if (!state) return false;
+        if (data.type === 'delivery_hello' || data.type === 'delivery_hello_ack') {
+            if (this.acceptDeliveryPeer(data)) {
+                if (data.type === 'delivery_hello') this.rawDelivery({ type: 'delivery_hello_ack', version: 1, session: state.session });
+                this.refreshDeliveryState();
+            }
+            return true;
+        }
+        if (data.type === 'delivery_ping' || data.type === 'delivery_pong') {
+            if (data.session === state.peerSession) {
+                state.quiet = 0;
+                if (data.type === 'delivery_ping') this.rawDelivery({ type: 'delivery_pong', session: state.session });
+                this.refreshDeliveryState();
+            }
+            return true;
+        }
+        if (data.type === 'delivery_ack') {
+            if (data.session === state.session && Number.isSafeInteger(data.sequence) && data.sequence >= 0 && data.sequence < state.next &&
+                this.acceptDeliveryPeer({version:1,session:data.from})) {
+                for (const sequence of state.outbox.keys()) if (sequence <= data.sequence) state.outbox.delete(sequence);
+                this.refreshDeliveryState();
+            }
+            return true;
+        }
+        if (data.type !== 'action' || !data.delivery) return false;
+        const info = data.delivery;
+        if (!data.action || typeof data.action !== 'object' || Array.isArray(data.action) || typeof data.action.type !== 'string') return true;
+        if (!Number.isSafeInteger(info.sequence) || info.sequence < 1 || !this.acceptDeliveryPeer(info)) return true;
+        if (info.sequence <= state.received) {
+            this.ackDelivery(state);
+            return true;
+        }
+        // Do not skip a missing action even when its later result arrives first.
+        if (info.sequence > state.received + 128 || state.inbox.size >= 128) { this.ackDelivery(state); return true; }
+        if (!state.inbox.has(info.sequence)) state.inbox.set(info.sequence, data.action);
+        while (state.inbox.has(state.received + 1) && this.onDataReceived) {
+            const sequence = state.received + 1;
+            const action = state.inbox.get(sequence);
+            // The game accepts the action into its own animation queue. Waiting for
+            // animations here would deadlock choices/replacements sent during a skill.
+            state.inbox.delete(sequence);
+            state.received = sequence;
+            this.onDataReceived(action);
+        }
+        this.ackDelivery(state);
+        this.refreshDeliveryState();
+        return true;
+    }
+
+    ackDelivery(state) {
+        this.rawDelivery({ type: 'delivery_ack', session: state.peerSession, from: state.session, sequence: state.received });
+    }
+
+    refreshDeliveryState() {
+        const state = this.delivery;
+        const recovering = Boolean(state?.peerSession && (state.quiet >= 12000 || [...state.outbox.values()].some(record => record.age >= 3000)));
+        if (this.isRecovering !== recovering) {
+            this.isRecovering = recovering;
+            this.onDeliveryStateChange?.(recovering ? 'recovering' : 'healthy');
+        }
+    }
+
+    scheduleDeliveryTick(state, connection) {
+        state.timer = setTimeout(() => {
+            if (this.delivery !== state || this.conn !== connection || !this.connected) return;
+            const now = Date.now(), elapsed = Math.max(0, now - state.lastTick);
+            state.lastTick = now;
+            // Backgrounded WebViews may suspend timers for minutes. Give a fresh
+            // recovery window on resume, rather than immediately declaring a loss.
+            if (elapsed > 15000) {
+                state.quiet = 0;
+                for (const record of state.outbox.values()) record.age = 0;
+            } else if (state.peerSession) {
+                state.quiet += elapsed;
+                for (const record of state.outbox.values()) record.age += elapsed;
+            }
+            if (!state.peerSession && now - state.lastHello >= 3000) {
+                state.lastHello = now;
+                this.rawDelivery({type:'delivery_hello',version:1,session:state.session});
+            }
+            if (state.peerSession) {
+                if (state.quiet >= 90000 || [...state.outbox.values()].some(record => record.age >= 90000)) { this.failDelivery(); return; }
+                if (now - state.lastPing >= 3000) { state.lastPing = now; this.rawDelivery({type:'delivery_ping',session:state.session}); }
+                for (const record of [...state.outbox.values()]) if (now - record.lastSent >= 2500) {
+                    record.lastSent = now;
+                    this.rawDelivery(record.packet);
+                }
+            }
+            this.refreshDeliveryState();
+            if (this.delivery === state) this.scheduleDeliveryTick(state, connection);
+        }, 1000);
+    }
+
+    failDelivery() {
+        const callback = this.onDisconnected;
+        this.disconnect();
+        callback?.(NetworkManager.error('delivery-timeout', '網路長時間未恢復，無法確認雙方對戰同步。請返回大廳重新連線。'));
+    }
+
+    stopDelivery() {
+        if (this.delivery?.timer) clearTimeout(this.delivery.timer);
+        this.delivery = null;
+        if (this.isRecovering) { this.isRecovering = false; this.onDeliveryStateChange?.('closed'); }
+    }
+
     sendSurrender() {
-        if (!this.connected || !this.conn) return;
-        this.conn.send({ type: 'surrender' });
+        return this.sendAction({ type: 'surrender' });
     }
 
     sendState(state) {
@@ -371,6 +527,7 @@ class NetworkManager {
     }
 
     disconnect() {
+        this.stopDelivery();
         this.connectionAttempt++;
         const cancel = this.cancelPending;
         this.cancelPending = null;

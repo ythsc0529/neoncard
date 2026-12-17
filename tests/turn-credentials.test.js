@@ -19,7 +19,7 @@ function signedFixture() {
 
 test('已登入的網頁、Android 及桌面可取得免費中繼，回應不可快取', async () => {
     const { createTurnHandler } = await load();
-    const handler = createTurnHandler({ env, verifyToken: async token => { assert.equal(token, 'fixture.token'); return 'fixture-uid'; } });
+    const handler = createTurnHandler({ env, checkAccess: async uid => { assert.equal(uid,'fixture-uid'); return true; }, verifyToken: async token => { assert.equal(token, 'fixture.token'); return 'fixture-uid'; } });
     for (const origin of ['https://uptocard.netlify.app', 'https://neoncard.local', 'neoncard://studio']) {
         const response = await handler(request(origin));
         assert.equal(response.status, 200);

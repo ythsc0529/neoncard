@@ -2,6 +2,7 @@
 const {createHash,randomInt,randomBytes}=require('node:crypto');
 const Mode=require('../../js/core/treasureMode.js');
 const Local=require('../../js/core/casinoLocalSession.js');
+const {isRestricted}=require('./account-restrictions.cjs');
 const DAY=86400000;
 // Existing free-gacha day resets at 05:00. Use a server-owned Taipei clock for every platform.
 const dayAt=time=>Math.floor((time+3*3600000)/DAY);
@@ -23,7 +24,7 @@ function createCasinoService({db,characters,aliases={},clock=Date.now,rng=()=>ra
   function paths(uid){if(typeof uid!=='string'||!uid||uid.length>128||uid.includes('/')||uid.includes('\0'))throw fail('登入識別無效。',401);return {user:'users/'+uid,run:'casinoRuns/'+uid};}
   async function read(uid){
     const refs=paths(uid),now=clock();
-    return db.transaction(async tx=>{const [raw,saved]=await tx.getAll([refs.user,refs.run]);return {state:view(state(saved,raw,uid),now)};});
+    return db.transaction(async tx=>{const [raw,saved,restriction]=await tx.getAll([refs.user,refs.run,'accountRestrictions/'+uid]);if(isRestricted(restriction,now))throw fail('帳號目前停權，請返回大廳查看處分原因。',403);return {state:view(state(saved,raw,uid),now)};});
   }
   async function execute(uid,request){
     const refs=paths(uid);
@@ -32,7 +33,8 @@ function createCasinoService({db,characters,aliases={},clock=Date.now,rng=()=>ra
     const receipt=refs.run+'/receipts/'+request.operation,now=clock(),tape=[];let cursor=0,sessionSeed;
     return db.transaction(async tx=>{
       cursor=0;
-      const [raw,saved,prior]=await tx.getAll([refs.user,refs.run,receipt]);
+      const [raw,saved,prior,restriction]=await tx.getAll([refs.user,refs.run,receipt,'accountRestrictions/'+uid]);
+      if(isRestricted(restriction,now))throw fail('帳號目前停權，請返回大廳查看處分原因。',403);
       const before=state(saved,raw,uid);
       if(prior){if(prior.fingerprint!==fingerprint)throw fail('操作識別不可重用於其他內容。',409,view(before,now));return {state:view(before,now),result:prior.result,replayed:true};}
       if(request.revision!==before.revision)throw fail('狀態已更新，請依最新畫面重新操作。',409,view(before,now));

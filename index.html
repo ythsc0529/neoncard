@@ -16,7 +16,7 @@
     
     <script>
         // ── 版本號：必須是此檔案最先執行的 script ──
-        window.APP_VERSION = "2.8.28";
+        window.APP_VERSION = "2.8.29";
 
         // ── Service Worker 更新管理 ──
         if (!window.DesktopBridge?.isDesktop && 'serviceWorker' in navigator) {
@@ -39,7 +39,10 @@
     <script src="js/core/updater.js?v=play1"></script>
     <script src="js/core/resourceManifest.js"></script>
     <script src="js/core/resourceLoader.js"></script>
-    <script src="js/core/auth.js?v=safari1"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-check-compat.js"></script>
+    <script src="js/data/reportingConfig.js?v=2"></script>
+    <script src="js/core/accountModeration.js?v=3"></script>
+    <script src="js/core/auth.js?v=reporting2"></script>
     <script src="js/core/userProfile.js?v=balance20261208"></script>
     <script src="js/core/rankedSystem.js"></script>
     <script src="js/core/titleManager.js"></script>
@@ -2062,7 +2065,7 @@
     ══════════════════════════════════════════════════════════════ -->
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <script src="js/core/rng.js"></script>
-    <script src="js/core/networkManager.js?v=turn2"></script>
+    <script src="js/core/networkManager.js?v=reports1"></script>
 
     <script>
         // ── State ──────────────────────────────────────────────────────

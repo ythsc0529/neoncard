@@ -30,3 +30,16 @@ desktop-releases/
 *.keystore
 keystore.properties
 netlify/generated/
+admin-site/dist/
+admin-site/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+scratch/reporting-preview.cjs
+
+scratch/connection-preview.cjs
+
+pglite-debug.log
+
+android/.kotlin/

@@ -1,4 +1,6 @@
 import { verify } from 'node:crypto';
+import { createFirestore } from '../lib/casino-firestore.mjs';
+import restrictionModule from '../lib/account-restrictions.cjs';
 
 const PROJECT_ID = 'neoncard-c4e2c';
 const CERT_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
@@ -45,7 +47,12 @@ export function firebaseVerifier(fetcher = fetch, clock = Date.now) {
     };
 }
 
-export function createTurnHandler({ env = key => Netlify.env.get(key), verifyToken = firebaseVerifier() } = {}) {
+export function createTurnHandler({ env = key => Netlify.env.get(key), verifyToken = firebaseVerifier(), checkAccess } = {}) {
+    const db = createFirestore({ env });
+    const allowed = checkAccess || (uid => db.transaction(async tx => {
+        const [record] = await tx.getAll(['accountRestrictions/' + uid]);
+        return !restrictionModule.isRestricted(record);
+    }));
     return async request => {
         const origin = request.headers.get('origin');
         const headers = { 'Cache-Control': 'no-store, private', 'Content-Type': 'application/json', Vary: 'Origin' };
@@ -60,10 +67,13 @@ export function createTurnHandler({ env = key => Netlify.env.get(key), verifyTok
         if (request.method !== 'POST') return reply(405, { error: 'method-not-allowed' });
         const match = /^Bearer ([A-Za-z0-9_.-]+)$/.exec(request.headers.get('authorization') || '');
         if (!match) return reply(401, { error: 'auth-required' });
-        try { await verifyToken(match[1]); }
+        let uid;
+        try { uid = await verifyToken(match[1]); }
         catch (error) { return reply(error.code === 'verification-unavailable' ? 503 : 401,
             { error: error.code === 'verification-unavailable' ? 'relay-unavailable' : 'auth-required' }); }
 
+        try { if (!await allowed(uid)) return reply(403, { error: 'account-restricted' }); }
+        catch { return reply(503, { error: 'relay-unavailable' }); }
         const username = env('EXPRESSTURN_USERNAME');
         const credential = env('EXPRESSTURN_PASSWORD');
         if (!username || !credential) return reply(503, { error: 'relay-unavailable' });

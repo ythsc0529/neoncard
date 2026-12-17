@@ -18,12 +18,28 @@ const AuthManager = (() => {
     let _db = null;
     let _rtdb = null;
     let _initialized = false;
+    let _appCheckStarted = false;
+
+    function initializeAppCheck() {
+        const config = window.NEONCARD_REPORT_CONFIG;
+        const native = window.Capacitor?.isNativePlatform?.() || ['android', 'ios'].includes(window.Capacitor?.getPlatform?.());
+        if (!config?.appCheckSiteKey || native || window.DesktopBridge?.isDesktop || !/^https?:$/.test(window.location?.protocol || 'https:')) return false;
+        if (_appCheckStarted) return true;
+        if (typeof firebase.appCheck !== 'function') throw new Error('安全驗證尚未載入，請重新開啟遊戲後重試。');
+        if (config.appCheckProvider && !['recaptcha-v3', 'recaptcha-enterprise'].includes(config.appCheckProvider)) throw new Error('安全驗證設定不正確。');
+        const provider = config.appCheckProvider === 'recaptcha-enterprise'
+            ? new firebase.appCheck.ReCaptchaEnterpriseProvider(config.appCheckSiteKey) : config.appCheckSiteKey;
+        firebase.appCheck().activate(provider, true);
+        _appCheckStarted = true;
+        return true;
+    }
 
     function init() {
         if (_initialized) return;
         if (!firebase.apps.length) {
             firebase.initializeApp(FIREBASE_CONFIG);
         }
+        initializeAppCheck();
         if (typeof firebase.auth === 'function') _auth = firebase.auth();
         if (typeof firebase.firestore === 'function') {
             _db = firebase.firestore();
@@ -199,7 +215,23 @@ const AuthManager = (() => {
 
     function onAuthChanged(callback, onError) {
         if (!_auth) init();
-        return _auth.onAuthStateChanged(callback, onError);
+        let sequence = 0;
+        return _auth.onAuthStateChanged(async user => {
+            const ticket = ++sequence;
+            const allowed = !window.AccountModeration || await window.AccountModeration.check(user);
+            if (ticket !== sequence) return;
+            if (!allowed) { onError?.(Object.assign(new Error('帳號受限或狀態尚未確認。'), { code: 'account-restricted' })); return; }
+            callback(user);
+        }, onError);
+    }
+    async function requirePlayable() {
+        if (!_auth) init();
+        let user = _auth.currentUser;
+        if (!user) user = await new Promise((resolve, reject) => {
+            let off; off = _auth.onAuthStateChanged(value => { resolve(value); queueMicrotask(() => off?.()); }, reject);
+        });
+        if (window.AccountModeration && !await window.AccountModeration.check(user)) throw Object.assign(new Error('帳號受限或狀態尚未確認。'), { code: 'account-restricted' });
+        return user;
     }
 
     function getCurrentUser() {
@@ -210,7 +242,7 @@ const AuthManager = (() => {
     function getDb()   { if (!_db)   init(); return _db; }
     function getRtdb() { if (!_rtdb) init(); return _rtdb; }
 
-    return { init, signInWithGoogle, signOut, onAuthChanged, getCurrentUser, getDb, getRtdb };
+    return { init, signInWithGoogle, signOut, onAuthChanged, getCurrentUser, getDb, getRtdb, requirePlayable, initializeAppCheck };
 })();
 
 window.AuthManager = AuthManager;

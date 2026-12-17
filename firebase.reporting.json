@@ -1,0 +1,5 @@
+{
+  "firestore": { "rules": "firebase/reporting.rules", "indexes": "firebase/reporting.indexes.json" },
+  "hosting": { "target": "neoncard-admin", "public": "admin-site/dist", "ignore": [".*"], "headers": [{ "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-store" }, { "key": "X-Content-Type-Options", "value": "nosniff" }, { "key": "Referrer-Policy", "value": "no-referrer" }] }] },
+  "emulators": { "firestore": { "host": "127.0.0.1", "port": 8085 }, "auth": { "host": "127.0.0.1", "port": 9098 }, "ui": { "enabled": false }, "singleProjectMode": true }
+}

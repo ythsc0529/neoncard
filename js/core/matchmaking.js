@@ -25,6 +25,7 @@ const MatchmakingManager = (() => {
     // joinQueue: main entry point
     // ─────────────────────────────────────────────────────────────────
     async function joinQueue(gameMode, displayName, onStatus, rankedInfo) {
+        if (typeof AuthManager.requirePlayable === 'function') await AuthManager.requirePlayable();
         const user = AuthManager.getCurrentUser();
         if (!user) return;
 
