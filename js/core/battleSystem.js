@@ -873,17 +873,19 @@ const BattleSystem = {
                     if (attacker.name === '庫裡面' && attacker.resources?.three_point_rate !== undefined) {
                         chance = attacker.resources.three_point_rate;
                     }
+                    const beforeShotShield = attacker.shield;
                     if (await roll(chance, '技能命中判定')) {
                         const chanceDamageResult = await this.applyDamage(attacker, defender, effect.damage);
                         await GameState.processPassive(attacker, 'on_skill_success', { skillName: skill.name });
                         await signature({ success: true, connected: (chanceDamageResult?.damage ?? effect.damage) > 0,
                             damage: chanceDamageResult?.damage ?? effect.damage,
+                            chance, shieldGain: attacker.shield - beforeShotShield, shield: attacker.shield,
                             outcome: chanceDamageResult?.dodged ? 'dodged' : (chanceDamageResult?.damage ?? effect.damage) <= 0 ? 'blocked' : 'hit' });
-                        if (attacker.name === '庫裡面' && skill.name === '三分球') await window.SignatureMotion?.event('v10Curry', { result: `命中！${effect.damage} 傷害` });
+                        if (attacker.name === '庫裡面' && skill.name === '三分球' && !window.SignatureMotionV33) await window.SignatureMotion?.event('v10Curry', { result: `命中！${effect.damage} 傷害` });
                     } else {
                         GameState.addLog('技能未命中！', 'status');
-                        await signature({ success: false, connected: false, damage: 0 });
-                        if (attacker.name === '庫裡面' && skill.name === '三分球') await window.SignatureMotion?.event('v10Curry', { result: '未命中・球彈框而出' });
+                        await signature({ success: false, connected: false, damage: 0, chance, shieldGain: 0, shield: attacker.shield });
+                        if (attacker.name === '庫裡面' && skill.name === '三分球' && !window.SignatureMotionV33) await window.SignatureMotion?.event('v10Curry', { result: '未命中・球彈框而出' });
                     }
                     break;
                 case 'dice_damage': {
@@ -935,8 +937,8 @@ const BattleSystem = {
                     if (window.SoundManager) SoundManager.play('heal');
                     const directHealBefore = attacker.hp;
                     attacker.hp = Math.min(attacker.maxHp, attacker.hp + effect.value);
-                    GameState.addLog(`${attacker.name} 恢復 ${effect.value} HP`, 'heal');
-                    Animations.showHeal(Animations.getCardEl(attacker), effect.value);
+                    GameState.addLog(`${attacker.name} 恢復 ${attacker.hp - directHealBefore} HP`, 'heal');
+                    Animations.showHeal(Animations.getCardEl(attacker), attacker.hp - directHealBefore);
                     await signature({ heal: attacker.hp - directHealBefore });
                     break;
                 case 'heal_max_hp_percent':
@@ -1558,14 +1560,8 @@ const BattleSystem = {
                 case 'heal_buff_atk': // 李翊Ray-大吃一頓
                     attacker.hp = Math.min(attacker.maxHp, attacker.hp + effect.heal);
                     attacker.atk += effect.atk;
-                    // Track for passive
+                    // The count-based passive applies its stat change once, after this skill.
                     attacker.resources.eat_count = (attacker.resources.eat_count || 0) + 1;
-                    if (attacker.resources.eat_count >= 3) {
-                        attacker.hp = 800;
-                        attacker.maxHp = Math.max(attacker.maxHp, 800);
-                        attacker.atk = 60;
-                        GameState.addLog(`${attacker.name} 大吃三次，能力設為最強狀態！`, 'skill');
-                    }
                     GameState.addLog(`${attacker.name} 恢復 ${effect.heal} HP, ATK +${effect.atk}`, 'heal');
                     break;
                 case 'heal_chance': // 賈伯斯max-麥金塔
@@ -2243,18 +2239,20 @@ const BattleSystem = {
                         attacker.resources[effect.resource_gain] = (attacker.resources[effect.resource_gain] || 0) + effect.gain_amount;
                     }
                     GameState.addLog(`${defender.name} 被暈眩，${attacker.name} 獲得資源`, 'skill');
+                    await signature({ turns: effect.turns, bao: attacker.resources.bao, immune: defender.passive?.effect?.action === 'immune_all_status' });
                     break;
                 case 'damage_chance_resource':
                     let baseC = effect.chance;
                     if (effect.resource_scaling) {
                         baseC += (attacker.resources[effect.resource_scaling] || 0) * effect.scale_amount;
                     }
-                    if (await Animations.probabilityRoll(baseC, '技能判定')) {
-                        await this.applyDamage(attacker, defender, effect.damage);
-                    }
-                    if (effect.resource_gain) {
+                    const resourceSuccess = await roll(baseC, '技能判定');
+                    const resourceHit = resourceSuccess ? await this.applyDamage(attacker, defender, effect.damage) : {};
+                    if (effect.resource_gain && (resourceSuccess || attacker.name !== '包牌俠')) {
                         attacker.resources[effect.resource_gain] = (attacker.resources[effect.resource_gain] || 0) + effect.gain_amount;
                     }
+                    await signature({ success: resourceSuccess, chance: baseC, damage: resourceHit.damage || 0, bao: attacker.resources.bao,
+                        outcome: resourceHit.dodged ? 'dodged' : resourceHit.blocked ? 'blocked' : 'hit' });
                     break;
                 case 'draw_resource':
                     // Just draw normally but name it differently
@@ -2518,6 +2516,7 @@ const BattleSystem = {
                 case 'apply_erosion':
                     defender.statusEffects.push({ type: 'erosion', name: '侵蝕', hp_percent: effect.hp_percent, atk_percent: effect.atk_percent, turns: effect.turns });
                     GameState.addLog(`${defender.name} 受到侵蝕`, 'skill');
+                    await signature({ percent: effect.hp_percent, turns: effect.turns, immune: defender.passive?.effect?.action === 'immune_all_status' });
                     break;
                 case 'transform_chance':
                     if (await roll(effect.chance, '變形判定')) {
@@ -2609,7 +2608,12 @@ const BattleSystem = {
                     }
                     break;
                 case 'damage_enemy_max_hp_percent':
-                    await this.applyDamage(attacker, defender, Math.floor(defender.maxHp * (effect.percent / 100)));
+                    {
+                        const baseDamage = Math.floor(defender.maxHp * effect.percent / 100);
+                        const hit = await this.applyDamage(attacker, defender, baseDamage);
+                        await signature({ baseDamage, damage: hit.damage || 0, enemyMaxHp: defender.maxHp, percent: effect.percent,
+                            outcome: hit.dodged ? 'dodged' : hit.blocked ? 'blocked' : 'hit' });
+                    }
                     break;
                 case 'consume_believers_heal':
                     {
@@ -2775,9 +2779,14 @@ const BattleSystem = {
                             const inst = createCharacterInstance(gc);
                             GameState.addToStandby(GameState.currentPlayer === 1 ? 'player1' : 'player2', inst);
                             GameState.addLog(`抽到了 ${inst.name}`, 'skill');
-                            await revealCards([inst]);
+                            if (attacker.name !== 'UR卡') await revealCards([inst]);
+                            else {
+                                const hit = effect.damage ? await this.applyDamage(attacker, defender, effect.damage) : {};
+                                await revealCards([inst], { data: { target: defender.name, damage: hit.damage || 0,
+                                    outcome: hit.dodged ? 'dodged' : hit.blocked ? 'blocked' : 'hit' } });
+                            }
                         }
-                        if (effect.damage) {
+                        if (effect.damage && attacker.name !== 'UR卡') {
                             await this.applyDamage(attacker, defender, effect.damage);
                         }
                     }
@@ -2862,18 +2871,20 @@ const BattleSystem = {
                     {
                         const drOwner = GameState.currentPlayer === 1 ? 'player1' : 'player2';
                         const drPool = this.getDrawPool(drOwner);
+                        const resourceDrawn = [];
                         for (let i = 0; i < (effect.count || 1); i++) {
                             const dC = drawRandomCharacter(null, drPool);
                             if (dC) {
                                 const inst = createCharacterInstance(dC);
                                 GameState.addToStandby(drOwner, inst);
                                 GameState.addLog(`${attacker.name} 抽到了 ${inst.name}`, 'skill');
-                                await revealCards([inst]);
+                                resourceDrawn.push(inst);
                             }
                         }
                         if (effect.resource && effect.value) {
                             attacker.resources[effect.resource] = (attacker.resources[effect.resource] || 0) + effect.value;
                         }
+                        if (resourceDrawn.length) await revealCards(resourceDrawn, { data: { bao: attacker.resources.bao } });
                     }
                     break;
 
@@ -3007,6 +3018,7 @@ const BattleSystem = {
                     attacker.nextAttackMult = (attacker.nextAttackMult || 0) + Math.floor((effect.mult - 1) * 100);
                     attacker.nextAttackLifesteal = (effect.mult || 1.25) * 100;
                     GameState.addLog(`${attacker.name} 下次攻擊×${effect.mult}並吸血`, 'skill');
+                    await signature({ mult: 1 + attacker.nextAttackMult / 100, lifesteal: attacker.nextAttackLifesteal });
                     break;
 
                 case 'whip_strike_vulnerable': // 藤條-鞭打
@@ -3048,18 +3060,21 @@ const BattleSystem = {
                         const loopPool = this.getDrawPool(loopOwnerKey);
                         let keepDrawing = true;
                         let safetyLimit = 10;
+                        const loopDrawn = [];
                         while (keepDrawing && safetyLimit-- > 0) {
                             const dC = drawRandomCharacter(null, loopPool);
                             if (dC) {
                                 const inst = createCharacterInstance(dC);
                                 GameState[loopOwnerKey].standbyCards.push(inst);
                                 GameState.addLog(`抽到了 ${inst.name}`, 'skill');
-                                await revealCards([inst]);
+                                loopDrawn.push(inst);
+                                if (!window.SignatureMotionV33) await revealCards([inst]);
                                 keepDrawing = (inst.rarity === 'COMMON');
                             } else {
                                 keepDrawing = false;
                             }
                         }
+                        if (window.SignatureMotionV33) await revealCards(loopDrawn, { data: { capped: keepDrawing && safetyLimit < 0 } });
                     }
                     break;
 
@@ -3210,6 +3225,8 @@ const BattleSystem = {
                         stackable: true
                     });
                     GameState.addLog(`${defender.name} 受到永久灼燒傷害 ${effect.damage}`, 'status');
+                    await signature({ damage: effect.damage, totalDot: defender.statusEffects.filter(entry => entry.permanent && entry.damage).reduce((sum, entry) => sum + entry.damage, 0),
+                        immune: defender.passive?.effect?.action === 'immune_all_status' });
                     break;
 
                 case 'shield_on_damage': // Phoenix (鳳凰)

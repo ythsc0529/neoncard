@@ -1,0 +1,187 @@
+.n35-film{position:absolute;inset:0;overflow:hidden;color:#171717;background:#a6afa2;isolation:isolate}
+.n35-page{position:absolute;left:50%;top:50%;width:min(100%,70.5882vh);height:min(100%,141.6667vw);transform:translate(-50%,-50%);container-type:inline-size}
+.n35-page>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.n35-page text{font-family:'Noto Sans TC',system-ui,sans-serif;font-weight:1000;fill:#171717;stroke:none}
+.n35-page h2{margin:0}.n35-page :is(strong,b,span,small){display:block;overflow-wrap:anywhere}
+.n35-page strong{font-size:clamp(28px,8cqw,49px);font-weight:1000;line-height:1.2}.n35-page b{font-size:clamp(21px,6cqw,36px);line-height:1.3}.n35-page :is(small,span){font-size:clamp(14px,3.8cqw,23px);line-height:1.45}
+.n35-reveal{opacity:0;transition:opacity .45s}.phase-3 .n35-reveal{opacity:1}
+.phase-4 .n35-film{opacity:0;transition:opacity .35s}
+.n35-page [class$="-guard"]{opacity:0}.n35-film[data-outcome="blocked"] [class$="-guard"]{opacity:1}
+
+/* A real shadow is pulled along the floor into an hourglass, then turned. */
+.n35-kingCurse{background:#a6afa2}
+.n35-curse-name{position:absolute;left:5%;top:3%;writing-mode:vertical-rl;font-size:clamp(44px,14cqw,86px);font-weight:1000;color:#e7ddbb;text-shadow:4px 4px #314a38}
+.n35-curse-staff{transform-origin:180px 510px;transform:rotate(-15deg)}.phase-2 .n35-curse-staff{transform:rotate(12deg);transition:transform .9s}
+.n35-curse-thread{stroke-dasharray:520;stroke-dashoffset:520}.phase-2 .n35-curse-thread{stroke-dashoffset:0;transition:stroke-dashoffset 1.7s}
+.n35-curse-hourglass{transform-origin:300px 345px;transform:translateY(-90px) scale(.7)}.phase-1 .n35-curse-hourglass{transform:none;transition:transform 1.2s}
+.phase-5 .n35-curse-hourglass{transform:rotate(180deg);transition:transform 1.2s}
+.n35-curse-sand-bottom{opacity:0}.n35-curse-sandfall{opacity:0;stroke-dasharray:5 12}
+.phase-5 .n35-curse-sand-top{transform-origin:300px 305px;transform:scaleY(.1);transition:transform 1.6s .8s}
+.phase-5 .n35-curse-sand-bottom{opacity:1;transition:opacity 1.2s .8s}
+.phase-5 .n35-curse-sandfall{opacity:1;animation:n35-black-sand .4s linear infinite}@keyframes n35-black-sand{to{stroke-dashoffset:34}}
+.phase-6 .n35-curse-hourglass{transform:none;transition:transform .7s}
+.phase-6 .n35-curse-sandfall{opacity:0}.phase-6 .n35-curse-thread{opacity:.25;transition:opacity .5s}
+.n35-curse-glasscrack{opacity:0}.phase-6 .n35-kingCurse[data-immune="true"] .n35-curse-glasscrack{opacity:1}
+.phase-6 .n35-kingCurse[data-immune="true"] :is(.n35-curse-sand-top,.n35-curse-sand-bottom){transform:translateY(290px);opacity:0;transition:transform .8s,opacity .8s}
+.phase-6 .n35-kingCurse:not([data-immune="true"]) .n35-curse-shadowbody{transform-origin:450px 680px;transform:scaleX(.65);transition:transform .8s}
+.n35-curse-inscription{position:absolute;left:36%;right:36%;top:31%;padding:8px 0;text-align:center;background:#d3d5ba;transform:rotate(-4deg)}
+.n35-curse-inscription strong{font-size:clamp(30px,10cqw,60px)}.n35-curse-inscription span{font-size:clamp(13px,3.5cqw,21px)}
+
+/* The defeated king physically tears through a death register, or the register closes on him. */
+.n35-kingResistance{background:#525c58}
+.n35-resistance-king{transform-origin:300px 570px;transform:translateY(150px) rotate(75deg);opacity:.4}
+.n35-death-book{transform-origin:300px 440px;transform:translateY(-300px) rotate(-15deg)}.phase-1 .n35-death-book{transform:none;transition:transform 1.4s}
+.n35-death-hand-left,.n35-death-hand-right{transform:translateY(260px);opacity:0}
+.phase-2 .n35-death-hand-left,.phase-2 .n35-death-hand-right{transform:none;opacity:1;transition:transform 1s,opacity .5s}
+.n35-death-tear{stroke-dasharray:600;stroke-dashoffset:600}.phase-5 .n35-kingResistance[data-success="true"] .n35-death-tear{stroke-dashoffset:0;transition:stroke-dashoffset .8s}
+.n35-death-page-left{transform-origin:125px 450px}.n35-death-page-right{transform-origin:525px 450px}
+.phase-5 .n35-kingResistance[data-success="true"] .n35-death-page-left{transform:translate(-95px,30px) rotate(-30deg);transition:transform 1.2s .5s}
+.phase-5 .n35-kingResistance[data-success="true"] .n35-death-page-right{transform:translate(95px,30px) rotate(30deg);transition:transform 1.2s .5s}
+.phase-5 .n35-kingResistance[data-success="true"] .n35-death-hand-left{transform:translate(-105px,50px);transition:transform 1.2s .5s}
+.phase-5 .n35-kingResistance[data-success="true"] .n35-death-hand-right{transform:translate(105px,50px);transition:transform 1.2s .5s}
+.phase-5 .n35-kingResistance[data-success="true"] .n35-resistance-king{transform:none;opacity:1;transition:transform 1.4s .6s,opacity .6s .6s}
+.phase-6 .n35-kingResistance[data-success="true"] .n35-death-book{transform:translateY(240px) rotate(20deg);opacity:0;transition:transform 1s,opacity 1s}
+.phase-6 .n35-kingResistance[data-success="true"] :is(.n35-death-hand-left,.n35-death-hand-right){opacity:0;transition:opacity .7s}
+.phase-5 .n35-kingResistance[data-success="false"] .n35-death-book{transform:scaleX(.18) rotate(15deg);transition:transform .9s}
+.phase-5 .n35-kingResistance[data-success="false"] :is(.n35-death-hand-left,.n35-death-hand-right,.n35-resistance-king){transform:translateY(300px);opacity:0;transition:transform 1s,opacity 1s}
+.n35-death-probability{position:absolute;left:5%;top:3%;font-size:clamp(65px,24cqw,140px);line-height:.9;color:#ead8a2;font-weight:1000;text-shadow:4px 4px #263a2d}
+.n35-death-verdict{position:absolute;left:10%;right:10%;bottom:6%;padding:16px;text-align:center;background:#e5d5ac;border:5px solid #171717;transform:rotate(-6deg);box-shadow:6px 6px #171717}
+.n35-death-verdict strong{font-size:clamp(40px,13cqw,80px)}
+
+/* Money has mass: grab close-up -> full-body heave -> face-on hard cut, contact hold, recoil, paper downpour. */
+.n35-urWhale{background:#252e24}
+.n35-cash-name{position:absolute;left:5%;top:3%;z-index:5;font-size:clamp(48px,16cqw,96px);font-weight:1000;transform:rotate(-7deg);color:#171717;text-shadow:3px 3px #efdfad}
+.n35-cash-throwshot,.n35-cash-impactshot{opacity:0}.n35-cash-grabshot{z-index:2}
+.n35-cash-grabbed{transform-origin:300px 395px}.phase-1 .n35-cash-grabbed{animation:n35-cash-grip 1.85s both}
+@keyframes n35-cash-grip{0%{transform:translateY(85px)}42%{transform:translateY(30px) scaleX(.94)}65%{transform:translateY(30px) scaleX(.94)}100%{transform:translateY(-100px) rotate(-8deg)}}
+.phase-1 .n35-cash-vault-pile{transform:translateY(-10px);transition:transform .35s 1.25s}
+.phase-2 .n35-cash-grabshot{opacity:0;pointer-events:none}.phase-2 .n35-cash-throwshot{opacity:1}
+.n35-cash-windbody{transform-origin:185px 650px}.phase-2 .n35-cash-windbody{animation:n35-cash-load 1.8s both}
+@keyframes n35-cash-load{from{transform:none}65%,100%{transform:translate(-25px,12px) rotate(-15deg)}}
+.n35-cash-throwarm{transform-origin:50px 9px}.phase-2 .n35-cash-throwarm{transform:rotate(-110deg);transition:transform 1.35s cubic-bezier(.3,0,.3,1)}
+.phase-5 .n35-cash-windbody{animation:n35-cash-heave .72s both}
+@keyframes n35-cash-heave{0%{transform:translate(-25px,12px) rotate(-15deg)}35%{transform:translate(42px,-12px) rotate(17deg)}100%{transform:translate(26px,5px) rotate(10deg)}}
+.phase-5 .n35-cash-throwarm{transform:rotate(-15deg);transition:transform .18s cubic-bezier(.3,0,1,.4)}
+.phase-5 .n35-cash-bundle{opacity:0;transition:opacity .04s .16s}
+.n35-cash-throw-rush{opacity:0}.phase-5 .n35-cash-throw-rush{opacity:1}
+.phase-5 .n35-cash-throwshot{transform-origin:490px 350px;animation:n35-cash-follow .95s both}
+@keyframes n35-cash-follow{to{transform:scale(1.24)}}
+.n35-cash-thrown-brick,.n35-banknote{opacity:0;transform-origin:420px 410px}
+.phase-5 .n35-cash-thrown-brick{animation:n35-cash-brick-flight .6s calc(var(--i)*.045s + .18s) both}
+@keyframes n35-cash-brick-flight{0%{opacity:0;transform:translate(-20px,10px) rotate(-15deg)}10%,72%{opacity:1}100%{opacity:0;transform:translate(100px,calc(var(--dy) - 70px)) rotate(18deg) scale(.65)}}
+.phase-5 .n35-banknote{animation:n35-cash-wide-stream .6s calc(var(--i)*.018s + .2s) both}
+@keyframes n35-cash-wide-stream{0%{opacity:0;transform:translate(-30px,0)}15%,75%{opacity:1}100%{opacity:0;transform:translate(165px,calc(var(--dy) - 70px)) rotate(90deg) scale(.7)}}
+.phase-6 .n35-cash-throwshot{opacity:0}.phase-6 .n35-cash-impactshot{opacity:1;z-index:3}
+.phase-6 .n35-cash-name{color:#e6ce80;font-size:clamp(32px,10cqw,60px);text-shadow:3px 3px #171717}
+.n35-cash-facebrick{opacity:0;transform-origin:295px 345px}.phase-6 .n35-cash-facebrick{animation:n35-cash-face-smash 1.1s both}
+@keyframes n35-cash-face-smash{0%{opacity:1;transform:translate(-540px,-45px) scale(1.8)}20%{transform:translate(0,0) scaleX(.75)}36%{transform:translate(0,0) scaleX(.75)}50%{transform:translate(25px,15px) rotate(12deg) scale(.95)}100%{opacity:0;transform:translate(90px,300px) rotate(38deg)}}
+.n35-cash-hitburst{opacity:0;transform-origin:300px 350px}.phase-6 .n35-cash-hitburst{animation:n35-cash-contact .7s .2s both}
+@keyframes n35-cash-contact{0%{opacity:0;transform:scale(.95)}3%,22%{opacity:1;transform:scale(.95)}23%{opacity:1;transform:scale(1.08)}100%{opacity:0;transform:scale(1.6)}}
+.n35-cash-victim{transform-origin:300px 540px}
+.phase-6 .n35-urWhale[data-outcome="hit"] .n35-cash-victim{animation:n35-cash-neck-snap 1s .22s both}
+@keyframes n35-cash-neck-snap{0%,16%{transform:none}28%,40%{transform:translate(52px,-25px) rotate(13deg)}58%{transform:translate(28px,15px) rotate(5deg)}75%{transform:translate(45px,0) rotate(10deg)}100%{transform:translate(35px,20px) rotate(7deg)}}
+.phase-6 .n35-cash-impact-camera{animation:n35-cash-impact-jolt .48s .34s both;transform-origin:300px 350px}
+@keyframes n35-cash-impact-jolt{0%{transform:none}10%{transform:scale(1.06)}20%{transform:translate(-18px,12px) scale(1.06)}40%{transform:translate(14px,-9px) scale(1.06)}65%{transform:translate(-8px,5px) scale(1.03)}100%{transform:none}}
+.n35-cash-broken-strap{opacity:0}.phase-6 .n35-cash-broken-strap{animation:n35-cash-strap-break .65s .4s both}
+@keyframes n35-cash-strap-break{0%{opacity:1;transform:scale(.3);transform-origin:300px 350px}100%{opacity:0;transform:scale(1.3) rotate(25deg);transform-origin:300px 350px}}
+.n35-cash-facebill{opacity:0;transform-origin:305px 350px}.phase-6 .n35-cash-facebill{animation:n35-cash-face-plaster .7s calc(var(--i)*.027s + .25s) both}
+@keyframes n35-cash-face-plaster{0%{opacity:0;transform:translate(-430px,-60px) scale(1.6)}20%{opacity:1}55%,100%{opacity:1;transform:translate(var(--face-x),var(--face-y)) rotate(var(--turn))}}
+.phase-7 .n35-cash-facebill{animation:n35-cash-face-slide 1.9s calc(var(--i)*.025s) both}
+@keyframes n35-cash-face-slide{0%{opacity:1;transform:translate(var(--face-x),var(--face-y)) rotate(var(--turn))}25%{opacity:1}100%{opacity:0;transform:translate(calc(var(--face-x) + 45px),calc(var(--face-y) + 350px)) rotate(75deg)}}
+.phase-7 .n35-urWhale[data-outcome="hit"] .n35-cash-facebill:nth-last-child(-n+6){animation:none;opacity:1;transform:translate(calc(var(--face-x) + 35px),calc(var(--face-y) + 55px)) rotate(var(--turn))}
+.n35-cash-rainnote{opacity:0;transform-origin:300px 350px}.phase-6 .n35-cash-rainnote{animation:n35-cash-paper-burst .75s calc(var(--i)*.009s + .4s) both}
+@keyframes n35-cash-paper-burst{0%{opacity:0;transform:scale(.3)}15%{opacity:1}100%{opacity:1;transform:translate(var(--rain-x),var(--rain-y)) rotate(var(--turn)) scale(var(--size))}}
+.phase-7 .n35-cash-rainnote{animation:n35-cash-downpour 2.2s calc(var(--i)*.018s) both}
+@keyframes n35-cash-downpour{0%{opacity:1;transform:translate(var(--rain-x),var(--rain-y)) rotate(var(--turn)) scale(var(--size))}65%{opacity:1}100%{opacity:0;transform:translate(calc(var(--rain-x) - 85px),calc(var(--rain-y) + 920px)) rotate(calc(var(--turn) + 120deg)) scale(var(--size))}}
+.n35-cash-impactword{position:absolute;right:3%;top:15%;z-index:5;font-size:clamp(68px,27cqw,160px);font-weight:1000;color:#f2d579;-webkit-text-stroke:3px #171717;text-shadow:7px 7px #171717;opacity:0;transform:rotate(12deg)}
+.phase-6 .n35-cash-impactword{animation:n35-cash-thump-word 1.3s .25s both}@keyframes n35-cash-thump-word{0%{opacity:0;transform:rotate(12deg) scale(2)}15%,75%{opacity:1;transform:rotate(12deg) scale(1)}100%{opacity:0;transform:rotate(12deg) translateY(-25px)}}
+.phase-6 .n35-urWhale[data-outcome="blocked"] .n35-cash-victim-guard{animation:n35-cash-shield-shudder .4s .22s both;transform-origin:300px 350px}
+@keyframes n35-cash-shield-shudder{0%,100%{transform:none}25%{transform:translateX(18px) rotate(4deg)}60%{transform:translateX(-8px) rotate(-2deg)}}
+.phase-6 .n35-urWhale[data-outcome="dodged"] .n35-cash-victim{transform:translate(240px,-90px) rotate(12deg);transition:transform .18s}
+.phase-6 .n35-urWhale[data-outcome="dodged"] :is(.n35-cash-hitburst,.n35-cash-broken-strap){animation:none;opacity:0}
+.phase-6 .n35-urWhale[data-outcome="dodged"] .n35-cash-impact-camera{animation:none}
+.phase-6 .n35-urWhale[data-outcome="dodged"] .n35-cash-facebrick{animation:n35-cash-missed-brick .65s both}
+@keyframes n35-cash-missed-brick{0%{opacity:1;transform:translate(-540px,-45px) scale(1.8)}100%{opacity:0;transform:translate(750px,30px) rotate(45deg)}}
+.phase-6 .n35-urWhale:is([data-outcome="blocked"],[data-outcome="dodged"]) .n35-cash-facebill{animation:n35-cash-deflect .8s calc(var(--i)*.027s + .25s) both}
+@keyframes n35-cash-deflect{0%{opacity:0;transform:translate(-430px,-60px)}20%{opacity:1}55%{opacity:1;transform:translate(var(--face-x),var(--face-y)) rotate(var(--turn))}100%{opacity:0;transform:translate(calc(var(--face-x) + 230px),calc(var(--face-y) + 500px)) rotate(80deg)}}
+.phase-7 .n35-urWhale:is([data-outcome="blocked"],[data-outcome="dodged"]) .n35-cash-facebill{animation:none;opacity:0}
+.n35-cash-banknote{position:absolute;left:7%;right:7%;bottom:5%;z-index:6;background:#c7d4ad;border:7px double #506d4a;padding:16px;text-align:center;transform:rotate(7deg);box-shadow:5px 5px #45573f}
+.phase-3 .n35-cash-banknote{animation:n35-cash-result-land .7s both}@keyframes n35-cash-result-land{from{transform:translate(-125%,-160%) rotate(-55deg) scale(1.4)}to{transform:rotate(7deg)}}
+
+/* A hand-cranked paper cannon: one real new card, one resolved strike, then the card returns. */
+.n35-urPrint{background:#a6b2a4}
+.n35-print-name{position:absolute;left:6%;top:3%;font-size:clamp(42px,14cqw,80px);font-weight:1000;transform:rotate(-7deg)}
+.n35-print-crank{transform-origin:-175px 15px}.phase-2 .n35-print-crank{animation:n35-crank-wind .6s linear 4}@keyframes n35-crank-wind{to{transform:rotate(360deg)}}
+.n35-print-gun{transform-origin:270px 510px}.phase-2 .n35-print-gun{transform:translate(-15px,10px);transition:transform 1.4s}
+.phase-5 .n35-print-gun{animation:n35-cannon-recoil .8s both}@keyframes n35-cannon-recoil{0%{transform:translate(-15px,10px)}20%{transform:translate(-50px,30px) rotate(-9deg)}100%{transform:none}}
+.n35-print-sheet{transform-origin:435px 440px;transform:scale(.35);opacity:0}.phase-5 .n35-print-sheet{animation:n35-card-projectile 1.7s both}
+@keyframes n35-card-projectile{0%{transform:scale(.35);opacity:1}45%{transform:translate(50px,-70px) rotate(40deg) scale(.55);opacity:1}65%{transform:translate(70px,-100px) rotate(100deg) scale(.7)}100%{transform:translate(-170px,140px) rotate(180deg) scale(1.2);opacity:0}}
+.n35-print-impact{opacity:0}.phase-5 .n35-urPrint[data-outcome="hit"] .n35-print-impact{opacity:1;transition:opacity .1s .7s}
+.phase-5 .n35-urPrint[data-outcome="dodged"] .n35-print-victim{transform:translate(110px,-70px);transition:transform .35s}
+.phase-6 .n35-print-gun{animation:none;transform:translateY(220px);opacity:0;transition:transform .9s,opacity .9s}
+.n35-print-acquired{position:absolute;left:8%;top:43%;width:43%;height:46%;transform:rotate(-9deg)}.n35-print-acquired .v34-card{height:100%;box-sizing:border-box}
+.n35-print-puncture{position:absolute;right:5%;top:64%;width:37%;padding:18px 7px;text-align:center;background:#e1d6ae;clip-path:polygon(0 8%,31% 15%,50% 0,75% 15%,100% 9%,92% 40%,100% 70%,80% 88%,75% 100%,43% 92%,20% 100%,8% 74%);transform:rotate(9deg)}
+.n35-print-puncture strong{font-size:clamp(25px,7cqw,44px)}
+
+/* Film homage: concealment in the canopy, a low branch spring, then a downward running cut. */
+.n35-monaStrike{background:#a1b09d}
+.n35-ambush-name{position:absolute;right:5%;top:3%;writing-mode:vertical-rl;font-size:clamp(50px,18cqw,104px);font-weight:1000;color:#d9d6ae;text-shadow:4px 4px #354d3a}
+.n35-ambush-hunter{transform:translateY(-25px);opacity:.35}.phase-1 .n35-ambush-hunter{transform:none;opacity:1;transition:transform 1.4s,opacity 1.4s}
+.n35-ambush-hunter .n35-hunter-swordarm{transform-origin:44px 3px;transform:rotate(-35deg)}
+.phase-2 .n35-ambush-hunter{transform-origin:165px 340px;transform:translate(12px,12px) scaleY(.9);transition:transform .7s}
+.phase-5 .n35-ambush-hunter{animation:n35-canopy-drop 2s both}@keyframes n35-canopy-drop{0%{transform:translate(12px,12px) scaleY(.9)}35%{transform:translate(95px,90px) rotate(18deg)}70%{transform:translate(155px,285px) rotate(12deg)}100%{transform:translate(150px,365px)}}
+.phase-5 .n35-ambush-hunter .n35-hunter-swordarm{transform:rotate(75deg);transition:transform .55s .75s}
+.n35-ambush-branch{transform-origin:55px 355px}.phase-5 .n35-ambush-branch{animation:n35-branch-spring .7s both}@keyframes n35-branch-spring{0%,100%{transform:none}35%{transform:rotate(-8deg)}}
+.n35-ambush-cut{stroke-dasharray:600;stroke-dashoffset:600;opacity:0}.phase-5 .n35-ambush-cut{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .6s .8s}
+.n35-ambush-leaves{opacity:0;transform-origin:350px 620px}.phase-5 .n35-ambush-leaves{animation:n35-leaf-scatter 2s .8s both}@keyframes n35-leaf-scatter{0%{opacity:0;transform:scale(.5)}20%{opacity:1}60%{transform:translate(20px,-100px) rotate(25deg);opacity:1}100%{transform:translate(45px,80px) rotate(50deg);opacity:.4}}
+.phase-6 .n35-ambush-hunter{animation:none;transform:translate(75px,390px);transition:transform .8s}
+.phase-6 .n35-ambush-hunter .n35-hunter-swordarm{transform:none;transition:transform .7s}
+.phase-5 .n35-monaStrike[data-outcome="dodged"] .n35-ambush-victim{transform:translate(110px,-60px);transition:transform .4s .7s}
+.n35-ambush-mist{opacity:.6}.phase-5 .n35-ambush-mist{transform:translateX(-120px);opacity:0;transition:transform 1s,opacity 1s}
+.n35-ambush-carving{position:absolute;left:8%;right:8%;bottom:4%;padding:15px 8px;text-align:center;background:#b4bd97;border-block:7px solid #3e5b3f;transform:rotate(-6deg)}
+
+/* Film homage: feet at stream level, then a continuous log run, duck and tree-side turn. */
+.n35-monaRun{background:#abb8a2}
+.n35-chase-footshot{z-index:2}.phase-1 .n35-chase-footshot path:nth-of-type(3),.phase-1 .n35-chase-footshot path:nth-of-type(4){animation:n35-stream-step .5s 4}
+@keyframes n35-stream-step{0%,100%{transform:translateY(0)}50%{transform:translate(15px,-65px)}}
+.phase-2 .n35-chase-footshot{opacity:0;transform:scale(1.2);transition:opacity .6s,transform .6s;pointer-events:none}
+.phase-2 .n35-chase-far{transform:translateX(-120px);transition:transform 4s linear}
+.phase-2 .n35-chase-near{transform:translateX(-250px);transition:transform 2.9s linear}
+.n35-chase-body{transform-origin:260px 630px;transform:rotate(10deg)}
+.phase-2 .n35-chase-body .n35-hunter-frontleg{transform-origin:-25px 86px;animation:n35-run-stride .42s linear infinite}
+.phase-2 .n35-chase-body .n35-hunter-backleg{transform-origin:25px 86px;animation:n35-run-stride .42s -.21s linear infinite}
+.phase-2 .n35-chase-body .n35-hunter-swordarm{transform-origin:44px 3px;animation:n35-run-stride .42s -.21s linear infinite}
+.phase-2 .n35-chase-body .n35-hunter-backarm{transform-origin:-45px 3px;animation:n35-run-stride .42s linear infinite}
+@keyframes n35-run-stride{0%,100%{transform:rotate(-30deg)}50%{transform:rotate(38deg)}}
+.phase-5 .n35-chase-runner{animation:n35-log-duck 2.4s both}@keyframes n35-log-duck{0%{transform:none}35%{transform:translate(45px,25px)}70%{transform:translate(135px,-30px)}100%{transform:translate(125px,-10px)}}
+.phase-5 .n35-chase-body{transform:scaleY(.77) rotate(15deg);transition:transform .65s}
+.phase-5 .n35-chase-near{transform:translateX(-600px);transition:transform 2.4s linear}
+.phase-6 .n35-chase-body{transform:none;transition:transform .5s}.phase-6 .n35-chase-body :is(.n35-hunter-frontleg,.n35-hunter-backleg,.n35-hunter-swordarm,.n35-hunter-backarm){animation:none;transform:none}
+.n35-chase-miss{transform:translateX(-500px)}.phase-5 .n35-chase-miss{transform:translateX(40px);transition:transform .55s .4s}
+.n35-chase-splinters{opacity:0}.phase-5 .n35-chase-splinters{animation:n35-bark-chip .9s .95s both}@keyframes n35-bark-chip{0%{opacity:0}20%{opacity:1}100%{transform:translate(30px,60px);opacity:0}}
+.n35-chase-water{opacity:0}.phase-2 .n35-chase-water{opacity:1;animation:n35-water-step .42s infinite}@keyframes n35-water-step{from{transform:translate(0,0);opacity:1}to{transform:translate(-30px,35px);opacity:0}}
+.n35-chase-name{position:absolute;left:5%;top:3%;font-size:clamp(75px,28cqw,165px);font-weight:1000;color:#d7d8ad;text-shadow:5px 5px #36533e;z-index:3}
+.n35-chase-logmark{position:absolute;left:7%;right:7%;bottom:7%;padding:17px 8px;text-align:center;border:7px double #5b4c35;border-radius:50%;background:#c5b18a;transform:rotate(-8deg)}
+
+/* Focused Curry fix: the SAME ball owns one uninterrupted trajectory in an explicit foreground SVG. */
+.n33-canvas>.n35-curry-flight{z-index:3;pointer-events:none}
+.n33-v10Curry :is(.n33-curry-heading,.n33-curry-score){z-index:4}
+.phase-2 .n33-v10Curry .n35-curry-flight .n33-curry-ball{animation:n35-three-make 4.4s .45s both}
+.phase-2 .n33-v10Curry[data-success="false"] .n35-curry-flight .n33-curry-ball{animation:n35-three-miss 4.4s .45s both}
+@keyframes n35-three-make{0%{transform:translate(0,0)}20%{transform:translate(70px,-270px) rotate(100deg) scale(.85)}45%{transform:translate(280px,-160px) rotate(270deg) scale(.55)}56%{transform:translate(280px,-125px) rotate(300deg) scale(.55)}80%{transform:translate(280px,40px) rotate(360deg) scale(.65)}100%{transform:translate(305px,230px) rotate(430deg) scale(.7)}}
+@keyframes n35-three-miss{0%{transform:translate(0,0)}20%{transform:translate(70px,-270px) rotate(100deg) scale(.85)}45%{transform:translate(280px,-160px) rotate(270deg) scale(.55)}56%{transform:translate(280px,-125px) rotate(300deg) scale(.55)}70%{transform:translate(210px,-240px) rotate(220deg) scale(.65)}100%{transform:translate(90px,220px) rotate(-200deg) scale(.9)}}
+.phase-5 .n33-v10Curry[data-success="true"] .n33-curry-net{animation-delay:.5s}
+
+/* Focused packet fix: strip first, then two jagged foil halves detach before the card rises. */
+.n35-pack-shell{position:absolute;inset:0;pointer-events:none}
+.n35-pack-half{position:absolute;top:0;bottom:0;width:55%;background:#b8a067;border:5px solid #171717;padding-top:55%;text-align:center;box-sizing:border-box}
+.n35-pack-half b{font-size:clamp(15px,4.4cqw,27px)}.n35-pack-half span{font-size:clamp(13px,3.8cqw,23px)}
+.n35-pack-left{left:0;clip-path:polygon(0 0,100% 0,88% 13%,100% 22%,85% 34%,100% 46%,84% 58%,100% 70%,85% 83%,100% 100%,0 100%);transform-origin:0 100%}
+.n35-pack-right{right:0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,14% 83%,0 70%,16% 58%,0 46%,15% 34%,0 22%,12% 13%);transform-origin:100% 100%}
+.n35-pack-topstrip{position:absolute;left:-3%;right:-3%;top:-2%;height:12%;background:#d8bc74;border:5px solid #171717;clip-path:polygon(0 0,100% 0,100% 85%,90% 100%,80% 85%,70% 100%,60% 85%,50% 100%,40% 85%,30% 100%,20% 85%,10% 100%,0 85%)}
+@keyframes n35-strip-tear{0%,15%{transform:none}100%{transform:translate(100px,-90px) rotate(35deg);opacity:.6}}
+@keyframes n35-foil-left{0%{transform:none}40%{transform:translate(-22px,10px) rotate(-12deg)}100%{transform:translate(-110px,170px) rotate(-55deg);opacity:.35}}
+@keyframes n35-foil-right{0%{transform:none}40%{transform:translate(22px,10px) rotate(12deg)}100%{transform:translate(110px,170px) rotate(55deg);opacity:.35}}
+@keyframes n35-card-release{from{transform:translateY(25px);opacity:0}to{transform:translateY(-35px);opacity:1}}
+.phase-5.signature-urImpossible :is(.v34-pack-hand-left,.v34-pack-hand-right){animation-duration:2.7s}
+@media(max-width:400px){.n35-cash-banknote{padding:11px}.n35-death-verdict{padding:12px;box-shadow:4px 4px #171717}.n35-print-puncture{padding:13px 5px}.n35-pack-half{border-width:3px}.n35-pack-topstrip{border-width:3px}}

@@ -16,7 +16,7 @@
     
     <script>
         // ── 版本號：必須是此檔案最先執行的 script ──
-        window.APP_VERSION = "2.8.29";
+        window.APP_VERSION = "2.10.0";
 
         // ── Service Worker 更新管理 ──
         if (!window.DesktopBridge?.isDesktop && 'serviceWorker' in navigator) {
@@ -1572,6 +1572,7 @@
             <div class="update-title" style="font-size:1.6rem;font-weight:900;color:var(--comic-orange);-webkit-text-stroke:1px #0A0A0A;">發現新版本</div>
             <div class="update-subtitle" style="font-size:0.9rem;font-weight:600;color:#555555;margin:6px 0 16px;">為了確保遊戲穩定性與戰鬥數據同步，請前往商店更新至最新版本。</div>
 
+            <figure id="updateArtwork" class="update-announcement-art" hidden><img id="updateArtworkImage" alt="重大版本更新宣傳圖"></figure>
             <div class="update-notes-container" style="background:var(--comic-paper);border:2px solid #0A0A0A;padding:12px 16px;text-align:left;">
                 <div class="update-notes-title" style="font-weight:900;font-size:0.85rem;margin-bottom:6px;">📋 更新內容：</div>
                 <ul class="update-notes-list" id="updateNotesList" style="margin-left:18px;font-size:0.85rem;color:#444444;">

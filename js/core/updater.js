@@ -25,12 +25,33 @@ const Updater = (() => {
         return response.json();
     }
 
-    function showUpdate(notes, installedVersion, latestVersion, fromPlay) {
+    function announcementImage(announcement) {
+        if (!announcement || !['major', 'milestone'].includes(announcement.kind) || typeof announcement.image !== 'string') return null;
+        try {
+            const url = new URL(announcement.image, 'https://uptocard.netlify.app/');
+            if (url.origin !== 'https://uptocard.netlify.app' || url.username || url.password || !/^\/pic\/updates\/[a-zA-Z0-9._-]+\.(svg|webp|png)$/.test(url.pathname)) return null;
+            return url.href;
+        } catch { return null; }
+    }
+
+    function showUpdate(notes, installedVersion, latestVersion, fromPlay, announcement) {
         const modal = document.getElementById('updateModal');
         if (!modal) return;
         const list = document.getElementById('updateNotesList');
         const versionDisplay = document.getElementById('versionDisplay');
         const btn = document.getElementById('mainUpdateBtn');
+        const artwork = document.getElementById('updateArtwork');
+        const image = document.getElementById('updateArtworkImage');
+        if (artwork && image) {
+            const source = announcementImage(announcement);
+            artwork.hidden = !source;
+            image.removeAttribute('src');
+            image.onerror = () => { artwork.hidden = true; image.removeAttribute('src'); };
+            if (source) {
+                image.alt = typeof announcement.alt === 'string' ? announcement.alt.slice(0, 160) : '重大版本更新宣傳圖';
+                image.src = source;
+            }
+        }
         if (versionDisplay) versionDisplay.textContent = `目前版本：${installedVersion || '?'} · ${fromPlay ? 'Google Play 有可用更新' : `最新版本：${latestVersion}`}`;
         if (list) {
             list.replaceChildren();
@@ -68,7 +89,11 @@ const Updater = (() => {
                         showUpdate([], state.installedVersion, null, true);
                         fetchManifest().then(manifest => {
                             if (manifest.version && isVersionOlder(state.installedVersion, manifest.version)) {
-                                showUpdate(manifest.notes, state.installedVersion, manifest.version, true);
+                                // Artwork must match the version Google Play is actually offering.
+                                const announcement = Number.isSafeInteger(manifest.announcement?.androidVersionCode)
+                                    && manifest.announcement.androidVersionCode === state.availableVersionCode
+                                    ? manifest.announcement : null;
+                                showUpdate(manifest.notes, state.installedVersion, manifest.version, true, announcement);
                             }
                         }).catch(() => {});
                     } else if (forceShow) {
@@ -86,7 +111,7 @@ const Updater = (() => {
             try {
                 const manifest = await fetchManifest();
                 if (isVersionOlder(localVersion, manifest.version)) {
-                    showUpdate(manifest.notes, localVersion, manifest.version, false);
+                    showUpdate(manifest.notes, localVersion, manifest.version, false, manifest.announcement);
                 } else if (forceShow) {
                     alert(`目前已是最新版本 (${localVersion})！`);
                 }

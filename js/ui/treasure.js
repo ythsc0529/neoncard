@@ -235,7 +235,7 @@
         $('products').replaceChildren();
         D.products.forEach(product=>{
             const quote=r.quotes[product.id],card=document.createElement('article');card.className='product'+(product.id==='selector'?' crown':'');
-            card.innerHTML=`${product.item&&pictures[product.item]?`<img class="icon" src="/item_pic/${pictures[product.item]}.png" alt="">`:''}<h3>${product.name}</h3><div class="price">${fmt(quote.cost)}</div><small>${quote.discount?`原價 ${fmt(product.price)} ／ 本次折 ${fmt(quote.discount)}`:'本模式尋寶金'}${product.id==='selector'?'・最高價商品・永久保存':''}</small>`;
+            card.innerHTML=`${product.item&&pictures[product.item]?`<img class="icon" src="item_pic/${pictures[product.item]}.png" alt="">`:''}<h3>${product.name}</h3><div class="price">${fmt(quote.cost)}</div><small>${quote.discount?`原價 ${fmt(product.price)} ／ 本次折 ${fmt(quote.discount)}`:'本模式尋寶金'}${product.id==='selector'?'・最高價商品・永久保存':''}</small>`;
             card.append(button(product.rarity?'查看實際角色池':product.id==='selector'?'查看自選範圍':'查看對應獎池',()=>product.rarity?showRoster({rarity:product.rarity,title:product.name+'・角色池'}):product.id==='selector'?showRoster({title:'自選券可兌換角色'}):showTicketPools(product.item),'pool'));
             const hasPass=product.rarity&&r.items.some(item=>item.id==='pass'&&item.acquired<r.round);
             let checkbox;
@@ -290,7 +290,7 @@
     function backpack() {
         showModal(preview?'永久背包・隔離資料':'永久背包',`<div class="permanent-note">離開本趟後，已購買的抽獎券、角色與自選券仍保留。${preview?'僅屬於此本機測試背包。':''}</div><p>角色 ${state.profile.unlockedCharacters.length} 名 ／ 等級 ${state.profile.level} ／ ${fmt(state.profile.exp)} EXP</p><div id="bagRows"></div>`);
         Object.entries(names).forEach(([key,name])=>{
-            const row=document.createElement('div');row.className='bag-row';row.innerHTML=`<span>${pictures[key]?`<img src="/item_pic/${pictures[key]}.png" alt="">`:''}${name} ×${state.profile.inventory[key]||0}</span>`;
+            const row=document.createElement('div');row.className='bag-row';row.innerHTML=`<span>${pictures[key]?`<img src="item_pic/${pictures[key]}.png" alt="">`:''}${name} ×${state.profile.inventory[key]||0}</span>`;
             row.append(button(key==='characterSelect'?'使用':'獎池',()=>key==='characterSelect'?showRoster({redeem:true,title:'使用角色自選券'}):showTicketPools(key),'',key==='characterSelect'&&!state.profile.inventory[key]));$('bagRows').append(row);
         });
         $('bagRows').append(button('查看已擁有角色',()=>showRoster({title:preview?'測試角色庫':'已擁有角色',characters:ALL_CHARACTERS.filter(card=>state.profile.unlockedCharacters.includes(card.name))})));

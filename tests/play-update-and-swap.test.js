@@ -12,12 +12,16 @@ function updateContext(playState, fetch) {
     const list = { items: [], replaceChildren() { this.items = []; }, appendChild(item) { this.items.push(item); } };
     const version = { textContent: '' };
     const button = { textContent: '', disabled: false };
+    const artwork = { hidden: true };
+    const image = { src: '', alt: '', removeAttribute(name) { if (name === 'src') this.src = ''; } };
     for (const [id, value] of [['updateModal', modal], ['updateNotesList', list], ['versionDisplay', version], ['mainUpdateBtn', button]]) elements.set(id, value);
+    elements.set('updateArtwork', artwork);
+    elements.set('updateArtworkImage', image);
     const document = { readyState: 'loading', getElementById: id => elements.get(id), createElement: () => ({ textContent: '' }) };
     const window = { APP_VERSION: '2.8.0', addEventListener() {}, Capacitor: { getPlatform: () => 'android', Plugins: { PlayUpdate: { checkUpdate: async () => playState, startUpdate: async () => {} } } } };
-    const context = vm.createContext({ window, document, fetch, console, alert() {}, Date });
+    const context = vm.createContext({ window, document, fetch, console, alert() {}, Date, URL });
     vm.runInContext(read('js/core/updater.js'), context);
-    return { context, modal, list, version };
+    return { context, modal, list, version, artwork, image, button };
 }
 
 test('Play update is shown even when release notes cannot be fetched', async () => {
@@ -34,6 +38,36 @@ test('Play install is not prompted from a newer web version alone', async () => 
         { installedVersion: '2.8.0', available: false }, async () => ({ ok: true, json: async () => ({ version: '9.0.0' }) }));
     await context.window.Updater.checkVersion();
     assert.equal(modal.classList.active, false);
+});
+
+test('major update artwork matches the version actually offered by Play and failure keeps updating available', async () => {
+    const fixture = updateContext({ installedVersion: '2.8.29', available: true, availableVersionCode: 309 }, async () => ({ ok: true, json: async () => ({
+        version: '2.9.0', notes: ['新模式'], announcement: { kind: 'major', image: 'pic/updates/2.9.0.webp', androidVersionCode: 309 }
+    }) }));
+    await fixture.context.window.Updater.checkVersion();
+    await new Promise(setImmediate);
+    assert.equal(fixture.artwork.hidden, false);
+    assert.equal(fixture.image.src, 'https://uptocard.netlify.app/pic/updates/2.9.0.webp');
+    fixture.image.onerror();
+    assert.equal(fixture.artwork.hidden, true);
+    assert.equal(fixture.modal.classList.active, true);
+    assert.equal(fixture.button.disabled, false);
+});
+
+test('small patches, mismatched Play versions and foreign artwork stay text-only', async () => {
+    for (const announcement of [
+        { kind: 'patch', image: 'pic/updates/2.9.0.webp', androidVersionCode: 309 },
+        { kind: 'major', image: 'pic/updates/2.9.0.webp', androidVersionCode: 310 },
+        { kind: 'major', image: 'https://other.test/pic/updates/x.png', androidVersionCode: 309 },
+        { kind: 'major', image: 'pic/updates/2.9.0.webp' }
+    ]) {
+        const fixture = updateContext({ installedVersion: '2.8.29', available: true, availableVersionCode: 309 }, async () => ({ ok: true, json: async () => ({ version: '2.9.0', notes: ['更新'], announcement }) }));
+        await fixture.context.window.Updater.checkVersion();
+        await new Promise(setImmediate);
+        assert.equal(fixture.artwork.hidden, true);
+        assert.equal(fixture.image.src, '');
+        assert.equal(fixture.modal.classList.active, true);
+    }
 });
 
 test('comic swap keeps its panel until the change animation finishes', async () => {

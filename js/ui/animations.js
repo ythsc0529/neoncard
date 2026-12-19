@@ -851,7 +851,7 @@ const Animations = {
         // ── Record Match History & EXP ───────────────────────────────────────
         let expGained = 0;
         let passExpGained = 0;
-        let iWonFinal = false;
+        let iWonFinal = typeof GameState !== 'undefined' && GameState.mode === 'tutorial' && GameState.winner === 1;
         try {
             if (typeof AuthManager !== 'undefined' && typeof UserProfile !== 'undefined') {
                 const user = AuthManager.getCurrentUser();

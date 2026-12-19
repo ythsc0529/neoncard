@@ -211,10 +211,11 @@ const GameState = {
     },
 
     // Remove dead cards
-    async handleDeath(playerKey) {
+    async handleDeath(playerKey, fallenCard = this[playerKey].battleCard) {
         const player = this[playerKey];
-        if (player.battleCard && player.battleCard.hp <= 0) {
-            const deadCard = player.battleCard;
+        if (fallenCard && fallenCard.hp <= 0 && (player.battleCard === fallenCard || player.standbyCards.includes(fallenCard))) {
+            const deadCard = fallenCard;
+            const wasActive = player.battleCard === deadCard;
             deadCard.deathCount++;
 
             // Check for passive on_death effects
@@ -229,10 +230,14 @@ const GameState = {
                 if (before !== player.standbyCards.length) {
                     this.addLog(`${deadCard.name} 陣亡，附屬卡牌已消失`, 'status');
                 }
-                player.lastFallenName = deadCard.name;
-                player.battleCard = null;
-                this.didSwapOrDie[playerKey] = true;
-            } else {
+                if (wasActive) {
+                    player.lastFallenName = deadCard.name;
+                    player.battleCard = null;
+                    this.didSwapOrDie[playerKey] = true;
+                } else {
+                    player.standbyCards = player.standbyCards.filter(card => card !== deadCard);
+                }
+            } else if (wasActive) {
                 player.lastFallenName = null;
             }
 
@@ -263,16 +268,21 @@ const GameState = {
 
             let rollSuccess = true;
             if (currentChance < 100) {
-                rollSuccess = await Animations.probabilityRoll(currentChance, `${card.name} 復活判定`);
+                rollSuccess = window.SignatureMotion?.scenes?.kingResistance
+                    ? Math.floor(window.GameRandom() * 100) + 1 <= currentChance
+                    : await Animations.probabilityRoll(currentChance, `${card.name} 復活判定`);
             }
 
             if (currentChance >= minChance && rollSuccess) {
                 card.hp = effect.hp || 30;
                 card.resources.revive_chance_current = Math.max(minChance, currentChance - (effect.decay || 10));
                 this.addLog(`${card.name} 觸發被動 [${card.passive.name}] 復活！(概率: ${currentChance}%)`, 'status');
-                await Animations.reviveEffect(card.name, card.hp);
+                if (window.SignatureMotion?.scenes?.kingResistance) {
+                    await window.SignatureMotion.event('kingResistance', { success: true, chance: currentChance, nextChance: card.resources.revive_chance_current, hp: card.hp });
+                } else await Animations.reviveEffect(card.name, card.hp);
                 return true;
             }
+            if (window.SignatureMotion?.scenes?.kingResistance) await window.SignatureMotion.event('kingResistance', { success: false, chance: currentChance, nextChance: currentChance, hp: 0 });
             return false;
         }
 
@@ -389,7 +399,31 @@ const GameState = {
         if (currentCard) {
             await this.processPassive(currentCard, 'on_turn_end');
         }
-        this.processStatusEffects(currentCard);
+        // Every living card on the acting side has one status tick, including a
+        // fighter that just retreated. Newly drawn death rewards wait until next turn.
+        const ownerKey = this.currentPlayer === 1 ? 'player1' : 'player2';
+        const statusCards = [...new Set([currentCard, ...this[ownerKey].standbyCards])].filter(card => card && card.hp > 0);
+        for (const card of statusCards) this.processStatusEffects(card);
+        for (const card of statusCards) {
+            if (card !== currentCard && card.hp <= 0) await this.handleDeath(ownerKey, card);
+        }
+        if (currentCard?.hp <= 0) {
+            const died = await this.handleDeath(ownerKey);
+            if (died && this[ownerKey].standbyCards.length) {
+                if (this.mode === 'online' && typeof NetManager !== 'undefined') {
+                    const local = NetManager.isHost ? 'player1' : 'player2';
+                    if (ownerKey === local) await window.promptReplacement?.(ownerKey);
+                    else {
+                        window.showRemoteWaitingOverlay?.();
+                        await window.waitForRemoteReplacement?.(ownerKey);
+                        const overlay = document.getElementById('networkWaitingOverlay');
+                        overlay?.classList.remove('active');
+                        overlay?.classList.add('hidden');
+                    }
+                } else await window.promptReplacement?.(ownerKey);
+            }
+        }
+        if (this.checkWin()) return;
 
         // Process on_enemy_turn_end for the OTHER player's battle card (e.g. L型戰機)
         const opposingCard = this.getOpponent().battleCard;
@@ -643,7 +677,7 @@ const GameState = {
             // Allow on_skill/on_skill_count/on_skill_success to fall through ONLY if the passive
             // itself is triggered by one of those events (not e.g. on_death passives).
             const skillTriggers = ['on_skill_success', 'on_skill', 'on_skill_count'];
-            if (!skillTriggers.includes(trigger) || !skillTriggers.includes(effect.trigger)) return;
+            if (!(effect.action === 'bao_passive' && trigger === 'on_skill_count') && (!skillTriggers.includes(trigger) || !skillTriggers.includes(effect.trigger))) return;
         }
 
         switch (effect.action) {
@@ -654,7 +688,11 @@ const GameState = {
                 card.hp = Math.min(card.maxHp,card.hp+Math.floor(card.maxHp*effect.percent/100));
                 break;
             case 'buff_atk_on_skill':
-                if(trigger==='on_skill' && args.skillName===effect.skill) card.atk+=effect.value;
+                if(trigger==='on_skill' && args.skillName===effect.skill) {
+                    const beforeAtk = card.atk;
+                    card.atk+=effect.value;
+                    if (card.name === '莫那魯道') await window.SignatureMotion?.event('monaHatred', { beforeAtk, atk: card.atk, gain: effect.value });
+                }
                 break;
             case 'dodge_growth_chance':
                 if(trigger==='on_turn_start' && window.GameRandom()*100<effect.chance) card.resources.dodge=(card.resources.dodge || 0)+effect.value;
@@ -720,9 +758,13 @@ const GameState = {
             case 'scale_with_turn': // 冥王星-遠離
                 // Per user rule: hp+ means recovery. If they want max hp, they say "血量上限".
                 // Since this desc says "hp+", we treat as recovery.
-                card.hp = Math.min(card.maxHp, card.hp + (effect.hp_mult || 0));
-                card.atk += (effect.atk_mult || 0);
-                this.addLog(`${card.name} 被動 [${card.passive.name}] 成長中`, 'skill');
+                {
+                    const beforeHp = card.hp;
+                    card.hp = Math.min(card.maxHp, card.hp + Math.floor(this.turnCount * (effect.hp_mult || 0)));
+                    const atkGain = this.turnCount * (effect.atk_mult || 0);
+                    card.atk += atkGain;
+                    this.addLog(`${card.name} 被動 [${card.passive.name}]：HP +${card.hp - beforeHp}，ATK +${atkGain}`, 'skill');
+                }
                 break;
             case 'no_attack_dot_revive': // 阿共-共機擾台
                 {
@@ -836,14 +878,31 @@ const GameState = {
                 }
                 break;
             case 'bao_passive':
-                if (trigger === 'on_turn_start') {
-                    card.resources[effect.resource_name || 'bao'] = (card.resources[effect.resource_name || 'bao'] || 0) + 1;
-                    if (effect.limit && card.resources[effect.resource_name || 'bao'] >= effect.limit) {
+                if (trigger === 'on_turn_start' || trigger === 'on_skill_count') {
+                    const resource = effect.resource_name || 'bao';
+                    if (effect.limit && (card.resources[resource] || 0) >= effect.limit) {
                         card.hp = 0;
                         this.addLog(`${card.name}包到極限了，自爆！`, 'damage');
-                    } else if (effect.threshold && card.resources[effect.resource_name || 'bao'] % effect.threshold === 0) {
-                        card.atk += effect.atk;
-                        this.addLog(`${card.name} 成長了！ATK +${effect.atk}`, 'skill');
+                        await window.SignatureMotion?.event('baoLimit', { fatal: true, bao: card.resources[resource], limit: effect.limit });
+                        break;
+                    }
+                    if (trigger !== 'on_turn_start') break;
+                    // Count this card's active turns; only skills add 包牌次數.
+                    card.resources.bao_turns = (card.resources.bao_turns || 0) + 1;
+                    const ownerKey = this.player1.battleCard === card || this.player1.standbyCards.includes(card) ? 'player1' : 'player2';
+                    const opponent = this[ownerKey === 'player1' ? 'player2' : 'player1'];
+                    if (opponent.battleCard?.name === '麻將俠' && card.resources.bao_turns % 2 === 0) {
+                        const candidates = opponent.standbyCards.filter(entry => entry.hp > 0);
+                        const stolen = candidates.length ? candidates[Math.floor(window.GameRandom() * candidates.length)] : null;
+                        if (stolen) {
+                            opponent.standbyCards.splice(opponent.standbyCards.indexOf(stolen), 1);
+                            this[ownerKey].standbyCards.push(stolen);
+                            this.addLog(`${card.name} 被動 [${card.passive.name}]：偷走了 ${stolen.name}`, 'skill');
+                            await Animations.drawCards([stolen], { scene: 'baoLimit', data: { bao: card.resources[resource] || 0, limit: effect.limit, stolen: true } });
+                        } else {
+                            this.addLog(`${card.name} 被動 [${card.passive.name}]：對手備戰區沒有可偷的牌`, 'status');
+                            await window.SignatureMotion?.event('baoLimit', { bao: card.resources[resource] || 0, limit: effect.limit, empty: true });
+                        }
                     }
                 }
                 break;

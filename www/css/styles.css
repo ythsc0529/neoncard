@@ -2378,6 +2378,8 @@ body {
     pointer-events: auto;
 }
 .tutorial-focus { outline: 4px solid var(--color-primary); outline-offset: 3px; }
+.tutorial-spotlight.tutorial-inspecting,
+.tutorial-guide.tutorial-inspecting { display: none !important; }
 .tutorial-guide {
     position: fixed;
     z-index: 3001;
@@ -2439,6 +2441,8 @@ body {
 .tutorial-guide.tutorial-collapsed { width: auto; max-height: none; }
 .tutorial-guide.tutorial-collapsed :is(h2, p) { display: none; }
 .tutorial-guide.tutorial-collapsed .tutorial-guide-button { margin-top: 4px; }
+.tutorial-checklist { font-weight: 800; border-block: 2px solid currentColor; padding: 8px 0; }
+.tutorial-help { padding-top: 10px; border-top: 2px solid currentColor; }
 @media (max-width: 600px) {
     .tutorial-guide { padding: 12px 14px; max-height: 34vh; font-size: .88rem; }
     .tutorial-guide h2 { font-size: 1rem; }
@@ -2850,6 +2854,11 @@ body {
 }
 
 /* ========== UPDATE MODAL (FORCE UPDATE) ========== */
+.update-announcement-art{margin:0 0 16px;border:2px solid #171717;background:#fff9e9;overflow:hidden}
+.update-announcement-art[hidden]{display:none!important}
+.update-announcement-art img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+#updateModal .update-modal{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:480px){#updateModal .update-modal{padding:22px;width:calc(100% - 28px)}#updateModal .update-notes-container{max-height:180px}}
 .update-modal-overlay {
     position: fixed;
     inset: 0;
